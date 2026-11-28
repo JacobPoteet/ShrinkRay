@@ -381,12 +381,12 @@
                     <Grid Grid.Column="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" MinHeight="280" />
-                            <RowDefinition Height="18" />
-                            <RowDefinition Height="96" />
-                            <RowDefinition Height="18" />
+                            <RowDefinition Height="14" />
+                            <RowDefinition Height="80" />
+                            <RowDefinition Height="14" />
                             <RowDefinition Height="84" />
-                            <RowDefinition Height="18" />
-                            <RowDefinition Height="56" />
+                            <RowDefinition Height="14" />
+                            <RowDefinition Height="138" />
                         </Grid.RowDefinitions>
 
                         <ContentControl Style="{StaticResource SR.Plate}" Padding="12,12">
@@ -427,7 +427,19 @@
                                                        AutomationProperties.Name="Episode progress" />
                                         </Border>
                                     </DockPanel>
-                                    <!-- Speed and tape position are on hover: the readout answers how far, nothing more -->
+                                    <!-- Speed and tape position, small beside the percent -->
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <StackPanel>
+                                            <sr:SevenSegmentDisplay Text="{Binding FpsDigits}" DigitHeight="20" Spacing="2" Glow="True"
+                                                                    HorizontalAlignment="Right" AutomationProperties.Name="Frames per second" />
+                                            <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Frames / s" HorizontalAlignment="Right" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Margin="18,0,0,0">
+                                            <sr:SevenSegmentDisplay Text="{Binding TapeTimeDigits}" DigitHeight="20" Spacing="2" Glow="True"
+                                                                    HorizontalAlignment="Right" AutomationProperties.Name="Tape time" />
+                                            <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Tape time" HorizontalAlignment="Right" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </StackPanel>
                                     <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <Rectangle Style="{StaticResource Spill}" />
                                         <StackPanel Orientation="Horizontal">
@@ -494,31 +506,22 @@
                                       NextCommand="{Binding SetupNextCommand}" SkipCommand="{Binding SkipTourCommand}"
                                       Visibility="{Binding IsTourEncode, Converter={StaticResource Visible}}" />
 
-                        <!--
-                            Instruments: bitrate and encoder load as two bars on one strip. They show the encoder is
-                            working; the figures are on hover, since nothing on the deck acts on them.
-                        -->
-                        <ContentControl Grid.Row="6" Style="{StaticResource SR.Readout}" Padding="18,0" ToolTip="{Binding InstrumentsDetail}">
-                            <Grid VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="28" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Bitrate" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Style="{StaticResource SR.LedSlot}" Padding="2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                    <sr:LedBar Fraction="{Binding BitrateFraction}" Segments="20" Height="8" Gap="2" Glow="True"
-                                               AutomationProperties.Name="Output video bitrate" />
-                                </Border>
-                                <sr:TrackedText Grid.Column="3" Style="{StaticResource PlateLabel}" Text="NVENC load" VerticalAlignment="Center" />
-                                <Border Grid.Column="4" Style="{StaticResource SR.LedSlot}" Padding="2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                    <sr:LedBar Fraction="{Binding LoadFraction}" Segments="20" Height="8" Gap="2" Glow="True"
-                                               AutomationProperties.Name="NVENC encoder load" />
-                                </Border>
-                            </Grid>
-                        </ContentControl>
+                        <!-- Meters -->
+                        <Grid Grid.Row="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ContentControl Style="{StaticResource SR.Bezel}" Padding="9" ToolTip="Output video bitrate, megabits per second">
+                                <sr:VuMeter Height="Auto" MinWidth="0" Caption="Mbps" Minimum="0" Maximum="8" MinLabel="0" MidLabel="4" MaxLabel="8"
+                                            Value="{Binding BitrateMbps}" AutomationProperties.Name="Output video bitrate, megabits per second" />
+                            </ContentControl>
+                            <ContentControl Grid.Column="2" Style="{StaticResource SR.Bezel}" Padding="9" ToolTip="NVENC encoder load, percent">
+                                <sr:VuMeter Height="Auto" MinWidth="0" Caption="Load" Minimum="0" Maximum="100" MinLabel="0" MidLabel="50" MaxLabel="100"
+                                            Value="{Binding EncoderLoad}" AutomationProperties.Name="NVENC encoder load, percent" />
+                            </ContentControl>
+                        </Grid>
                     </Grid>
 
                     <!-- Right: J-card -->

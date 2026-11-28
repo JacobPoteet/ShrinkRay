@@ -525,33 +525,15 @@ public sealed partial class MainViewModel : ObservableObject
     public double BitrateMbps
     {
         get => _bitrate;
-        private set
-        {
-            Set(ref _bitrate, value);
-            Raise(nameof(BitrateFraction), nameof(InstrumentsDetail));
-        }
+        private set => Set(ref _bitrate, value);
     }
 
     public double EncoderLoad
     {
         get => _encoderLoad;
-        private set
-        {
-            Set(ref _encoderLoad, value);
-            Raise(nameof(LoadFraction), nameof(InstrumentsDetail));
-        }
+        private set => Set(ref _encoderLoad, value);
     }
 
-    /// <summary>The bitrate bar, 0 to 1 of <see cref="MaxMbps"/>.</summary>
-    public double BitrateFraction => Math.Clamp(_bitrate / MaxMbps, 0, 1);
-
-    /// <summary>The NVENC load bar, 0 to 1.</summary>
-    public double LoadFraction => Math.Clamp(_encoderLoad / 100, 0, 1);
-
-    /// <summary>The instrument strip's tooltip: the figures behind its two bars, or why they are dark.</summary>
-    public string InstrumentsDetail => _bitrate <= 0 && _encoderLoad <= 0
-        ? "Bitrate and NVENC load read while an episode encodes"
-        : $"Output video {(_bitrate > 0 ? _bitrate.ToString("0.0", CultureInfo.InvariantCulture) + " megabits per second" : "bitrate not read yet")}. NVENC load {Math.Round(_encoderLoad)} percent";
 
     /// <summary>The Quality row's choices in the service panel, one per detent.</summary>
     public ObservableCollection<CqChipViewModel> CqChips { get; } = [];

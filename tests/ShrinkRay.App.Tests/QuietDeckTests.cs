@@ -54,16 +54,6 @@ public class QuietDeckTests
     }
 
     [Fact]
-    public void The_instrument_bars_read_their_figures_as_fractions_and_keep_the_figures_on_hover()
-    {
-        var vm = new DeckRig().Create();
-
-        Assert.Equal(0, vm.BitrateFraction);
-        Assert.Equal(0, vm.LoadFraction);
-        Assert.Equal("Bitrate and NVENC load read while an episode encodes", vm.InstrumentsDetail);
-    }
-
-    [Fact]
     public async Task While_the_wind_plays_the_deck_holds_on_the_finished_episode_then_switches_over_at_once()
     {
         var rig = new DeckRig();
