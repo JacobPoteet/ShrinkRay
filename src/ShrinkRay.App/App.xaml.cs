@@ -12,8 +12,10 @@ namespace ShrinkRay.App;
 /// <summary>
 /// ShrinkRay. Options: <c>--data &lt;folder&gt;</c> keeps settings, journal and caches somewhere
 /// other than <c>%LOCALAPPDATA%\ShrinkRay</c> (for a test library), and <c>--still</c> holds
-/// reels, blink and flicker. One copy runs per data folder; starting another brings the first
-/// one forward.
+/// reels, blink and flicker. <c>--demo</c> opens a made-up library and plays encodes without
+/// running a tool or touching a file (<see cref="DemoComposition"/>), for recording the deck; it
+/// takes <c>--phosphor Amber|Green|Ice</c> and <c>--chassis Beige|Graphite</c>. One copy runs per
+/// data folder; starting another brings the first one forward.
 /// </summary>
 public partial class App : Application
 {
@@ -65,6 +67,9 @@ public partial class App : Application
         base.OnStartup(e);
 
         var dataFolder = AppPaths.DefaultDataFolder;
+        var demo = false;
+        var phosphor = Phosphor.Amber;
+        var chassis = Chassis.Beige;
         for (var i = 0; i < e.Args.Length; i++)
         {
             switch (e.Args[i].ToLowerInvariant())
@@ -75,7 +80,22 @@ public partial class App : Application
                 case "--still":
                     MotionPolicy.Override = false;
                     break;
+                case "--demo":
+                    demo = true;
+                    break;
+                case "--phosphor" when i + 1 < e.Args.Length:
+                    phosphor = Enum.TryParse<Phosphor>(e.Args[++i], ignoreCase: true, out var p) ? p : phosphor;
+                    break;
+                case "--chassis" when i + 1 < e.Args.Length:
+                    chassis = Enum.TryParse<Chassis>(e.Args[++i], ignoreCase: true, out var c) ? c : chassis;
+                    break;
             }
+        }
+
+        if (demo)
+        {
+            StartDemo(phosphor, chassis);
+            return;
         }
 
         // Before anything reads the data folder: recovery would act on a running copy's encode.
@@ -105,6 +125,35 @@ public partial class App : Application
         _instance.OnShowRequested(() => Dispatcher.BeginInvoke(_tray.Open));
 
         // Recovery runs inside StartAsync before the first scan, and Encode stays off until it ends.
+        await viewModel.StartAsync();
+    }
+
+    /// <summary>
+    /// The deck on the demo library. It claims its own instance name, so it runs beside a real copy
+    /// without sharing its data folder, and its crash log goes to the temp folder.
+    /// </summary>
+    private async void StartDemo(Phosphor phosphor, Chassis chassis)
+    {
+        _instance = SingleInstance.TryClaim(Path.Combine(Path.GetTempPath(), "ShrinkRay.Demo"));
+        if (_instance is null)
+        {
+            Shutdown();
+            return;
+        }
+
+        LogCrashes(new FileLog(Path.Combine(Path.GetTempPath(), "ShrinkRay.Demo.log")));
+        ThemeManager.Apply(phosphor, chassis);
+        var settings = DemoComposition.Settings();
+        var preferences = new DeckPreferences { Phosphor = phosphor, Chassis = chassis, LastShow = DemoComposition.FirstShow };
+        var services = DemoComposition.Create(action => Dispatcher.BeginInvoke(action));
+        var viewModel = new MainViewModel(services, settings, preferences, DemoComposition.Scratch);
+        var window = new MainWindow(viewModel) { Title = "ShrinkRay (demo)" };
+        MainWindow = window;
+        _trayModel = new TrayModel(viewModel);
+        _tray = new TrayIcon(window, _trayModel);
+        _mini = new MiniDeckSwitch(window, viewModel, _tray.Open);
+        window.Show();
+        _instance.OnShowRequested(() => Dispatcher.BeginInvoke(_tray.Open));
         await viewModel.StartAsync();
     }
 }

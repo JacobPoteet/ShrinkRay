@@ -64,6 +64,18 @@ of `%LOCALAPPDATA%\ShrinkRay`. Build a test library under `scratch\fakelib` (git
 copied clips, laid out as `Show\Season 01\Show - S01E01.mkv`, and choose it as the library.
 A fresh data folder opens first-run setup.
 
+Run the demo deck for screen recordings:
+
+```powershell
+dotnet run --project src/ShrinkRay.App -c Release -- --demo
+```
+
+`--demo` wires `DemoComposition`: a made-up library of Blu-ray rips held in memory and a runner
+that plays each step's progress in about twelve seconds an episode. No tool runs, no file is
+read or written and nothing is saved, and it claims its own instance name, so it runs beside a
+real copy. It takes `--phosphor` and `--chassis` like the gallery, and `--still`. Keep it free of
+real paths and of anything that touches disk.
+
 Install the current checkout for Jacob, with no release or version bump:
 
 ```powershell

@@ -1,0 +1,315 @@
+using System.Collections.Concurrent;
+using ShrinkRay.Core.Encode;
+using ShrinkRay.Core.Library;
+using ShrinkRay.Core.Media;
+using ShrinkRay.Core.Pipeline;
+using ShrinkRay.Core.Processes;
+using ShrinkRay.Core.Settings;
+using ShrinkRay.Core.Swap;
+using ShrinkRay.Theme;
+
+namespace ShrinkRay.App.Services;
+
+/// <summary>
+/// The deck wired for a demo (<c>--demo</c>): a made-up library of shows ripped from Blu-ray, held
+/// in memory under <see cref="Root"/>, and an episode runner that plays each step's progress on a
+/// short clock and reports a replace. Nothing is read from or written to disk, no tool runs and no
+/// setting, preference, journal or ledger is saved, so it can run beside a real copy.
+/// </summary>
+public static class DemoComposition
+{
+    /// <summary>The demo library's root. No drive is touched, so the letter only has to look right.</summary>
+    public const string Root = @"T:\TV";
+
+    public const string Scratch = @"C:\ShrinkRay\Scratch";
+
+    /// <summary>The show the deck opens on.</summary>
+    public const string FirstShow = "Band of Brothers (2001)";
+
+    private const long Gigabyte = 1_000_000_000;
+
+    /// <summary>
+    /// One show of the demo library: its folder, its seasons' episode titles, what an episode is like,
+    /// and how many of its first seasons an earlier night already shrank.
+    /// </summary>
+    internal sealed record DemoShow(string Folder, string[][] Seasons, double Gigabytes, double Minutes, double Ratio, int DoneSeasons = 0)
+    {
+        /// <summary>True when some season is still H.264, so the library lists the show.</summary>
+        public bool HasWorkLeft => DoneSeasons < Seasons.Length;
+    }
+
+    internal static readonly DemoShow[] Shows =
+    [
+        new("Band of Brothers (2001)",
+            [["Currahee", "Day of Days", "Carentan", "Replacements", "Crossroads", "Bastogne", "The Breaking Point", "The Last Patrol", "Why We Fight", "Points"]],
+            6.8, 64, 0.46),
+        new("Breaking Bad (2008)",
+            [
+                ["Pilot", "Cat's in the Bag", "And the Bag's in the River", "Cancer Man", "Gray Matter", "Crazy Handful of Nothin'", "A No-Rough-Stuff-Type Deal"],
+                ["Seven Thirty-Seven", "Grilled", "Bit by a Dead Bee", "Down", "Breakage", "Peekaboo", "Negro y Azul", "Better Call Saul", "4 Days Out", "Over", "Mandala", "Phoenix", "ABQ"],
+            ],
+            4.3, 47, 0.41, DoneSeasons: 1),
+        new("Firefly (2002)",
+            [["Serenity", "The Train Job", "Bushwhacked", "Shindig", "Safe", "Our Mrs. Reynolds", "Jaynestown", "Out of Gas", "Ariel", "War Stories", "Trash", "The Message", "Heart of Gold", "Objects in Space"]],
+            3.9, 44, 0.44),
+        new("Planet Earth II (2016)",
+            [["Islands", "Mountains", "Jungles", "Deserts", "Grasslands", "Cities"]],
+            7.6, 50, 0.52),
+        new("The Wire (2002)",
+            [["The Target", "The Detail", "The Buys", "Old Cases", "The Pager", "The Wire", "One Arrest", "Lessons", "Game Day", "The Cost", "The Hunt", "Cleaning Up", "Sentencing"]],
+            4.6, 58, 0.38),
+        new("Chernobyl (2019)",
+            [["1:23:45", "Please Remain Calm", "Open Wide, O Earth", "The Happiness of All Mankind", "Vichnaya Pamyat"]],
+            2.4, 65, 0.43, DoneSeasons: 1),
+    ];
+
+    public static ShrinkRaySettings Settings() => new()
+    {
+        LibraryRoot = Root,
+        ScratchFolder = Scratch,
+        FirstRunCompleted = true,
+    };
+
+    /// <param name="timeScale">Stretches the runner's clock: 1 runs an episode in about twelve seconds; tests pass less.</param>
+    /// <param name="applyTheme">Applies a palette. Null uses <see cref="ThemeManager.Apply"/>; tests have no window to theme.</param>
+    public static DeckServices Create(Action<Action> dispatch, double timeScale = 1, Action<Phosphor, Chassis>? applyTheme = null)
+    {
+        var disk = new DemoDisk();
+        var probe = new DemoProbe();
+        var sizes = new ConcurrentDictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var ledger = new ShrinkLedger();
+        var gate = new DemoGate();
+        var ratios = new ConcurrentDictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var started = DateTimeOffset.Now.AddDays(-9);
+
+        foreach (var show in Shows)
+        {
+            for (var s = 0; s < show.Seasons.Length; s++)
+            {
+                for (var e = 0; e < show.Seasons[s].Length; e++)
+                {
+                    var path = EpisodePath(show.Folder, s + 1, e + 1, show.Seasons[s][e]);
+                    var wobble = Wobble(path);
+                    var size = (long)(show.Gigabytes * Gigabyte * (1 + (0.14 * wobble)));
+                    var ratio = Math.Clamp(show.Ratio + (0.035 * Wobble(path + "#")), 0.2, 0.8);
+                    var seconds = show.Minutes * 60 * (1 + (0.08 * wobble));
+                    ratios[path] = ratio;
+                    var done = s < show.DoneSeasons;
+                    if (done)
+                    {
+                        // Done on an earlier night: the ledger remembers what it was.
+                        var original = (long)(size / ratio);
+                        ledger.Record(new LedgerEntry(path, original, size, ShrinkRaySettings.DefaultCq, started.AddHours(e)));
+                    }
+
+                    disk.AddFile(path, size);
+                    probe.Results[path] = Probe(path, seconds, done ? "hevc" : "h264");
+                }
+            }
+        }
+
+        return new DeckServices
+        {
+            Disk = disk,
+            Probe = probe,
+            Cache = new ProbeCache(),
+            Journal = new SwapJournal(new MemoryJournal()),
+            Ledger = ledger,
+            Gate = gate,
+            Gpu = new DemoGpu(),
+            CreateRunner = _ => new DemoRunner(disk, sizes, ratios, gate, timeScale),
+            Recover = (_, _) => Task.FromResult<IReadOnlyList<RecoveryAction>>([]),
+            ApplyTheme = applyTheme ?? ThemeManager.Apply,
+            ResolveTool = name => name,
+            FileSize = path => sizes.TryGetValue(path, out var size) ? size : disk.Stamp(path)?.Size,
+            DirectoryExists = path => disk.DirectoryExists(path) || path.Length <= 3,
+            FreeSpace = _ => 3_400 * Gigabyte,
+            IsNetworkPath = path => path.StartsWith(Root, StringComparison.OrdinalIgnoreCase),
+            Dispatch = dispatch,
+        };
+    }
+
+    internal static string EpisodePath(string show, int season, int episode, string title) =>
+        $@"{Root}\{show}\Season {season:00}\{show} - S{season:00}E{episode:00} - {Safe(title)}.mkv";
+
+    private static string Safe(string title) => string.Concat(title.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c));
+
+    /// <summary>A steady number between -1 and 1 for a name, so each episode keeps its own size on every run.</summary>
+    private static double Wobble(string name)
+    {
+        var hash = 17u;
+        foreach (var c in name)
+        {
+            hash = unchecked((hash * 31) + c);
+        }
+
+        return ((hash % 2001) / 1000.0) - 1;
+    }
+
+    private static MediaInfo Probe(string path, double seconds, string codec) => new()
+    {
+        FileName = path,
+        FormatName = "matroska,webm",
+        DurationSeconds = seconds,
+        Streams =
+        [
+            new MediaStream { Index = 0, Type = StreamType.Video, CodecName = codec, Width = 1920, Height = 1080, FrameRate = 23.976, PixelFormat = "yuv420p" },
+            new MediaStream { Index = 1, Type = StreamType.Audio, CodecName = "dts", Profile = "DTS-HD MA", Channels = 6, Language = "eng" },
+            new MediaStream { Index = 2, Type = StreamType.Audio, CodecName = "ac3", Channels = 6, Language = "eng" },
+            new MediaStream { Index = 3, Type = StreamType.Subtitle, CodecName = "hdmv_pgs_subtitle", Language = "eng" },
+        ],
+    };
+
+    /// <summary>
+    /// Plays an episode's steps on a short clock: the probe, the copy to scratch, an encode that
+    /// reports a frame rate like a real NVENC run, the checks, the upload and the swap. It changes
+    /// nothing but the size the deck reads back for the file afterwards.
+    /// </summary>
+    internal sealed class DemoRunner(
+        DemoDisk disk, ConcurrentDictionary<string, long> sizes, ConcurrentDictionary<string, double> ratios, DemoGate gate, double timeScale)
+        : IEpisodeRunner
+    {
+        private const int Tick = 100;
+
+        public async Task<PipelineResult> RunAsync(string sourcePath, IProgress<EpisodeProgress>? progress, CancellationToken cancellationToken)
+        {
+            var size = disk.Stamp(sourcePath)?.Size ?? Gigabyte;
+            progress?.Report(new EpisodeProgress(EpisodePhase.Probing));
+            await WaitAsync(500, cancellationToken);
+
+            await TransferAsync(EpisodePhase.Copying, size, 1500, progress, cancellationToken);
+
+            var steps = Steps(7000);
+            for (var i = 0; i <= steps; i++)
+            {
+                var percent = 100.0 * i / steps;
+                var fps = 310 + (22 * Math.Sin(i / 6.0)) + (6 * Math.Sin(i * 1.7));
+                progress?.Report(new EpisodeProgress(EpisodePhase.Encoding, new EncodeProgress(1, 1, percent, fps, 305, null)));
+                await WaitAsync(7000 / steps, cancellationToken);
+            }
+
+            progress?.Report(new EpisodeProgress(EpisodePhase.Verifying));
+            await WaitAsync(1200, cancellationToken);
+
+            var newSize = (long)(size * ratios.GetValueOrDefault(sourcePath, 0.45));
+            await TransferAsync(EpisodePhase.Uploading, newSize, 1300, progress, cancellationToken);
+
+            progress?.Report(new EpisodeProgress(EpisodePhase.Swapping));
+            await WaitAsync(400, cancellationToken);
+            sizes[sourcePath] = newSize;
+            return new PipelineResult(PipelineOutcome.Replaced, "Replaced");
+        }
+
+        private async Task TransferAsync(EpisodePhase phase, long total, int ms, IProgress<EpisodeProgress>? progress, CancellationToken ct)
+        {
+            var steps = Steps(ms);
+            for (var i = 0; i <= steps; i++)
+            {
+                progress?.Report(EpisodeProgress.Transfer(phase, total * i / steps, total));
+                await WaitAsync(ms / steps, ct);
+            }
+        }
+
+        /// <summary>How many reports a step of <paramref name="ms"/> gets: one each tenth of a second of the scaled clock.</summary>
+        private int Steps(int ms) => Math.Max(1, (int)(ms * timeScale / Tick));
+
+        /// <summary>Waits out a step, and holds while the deck is paused, as a suspended tool would.</summary>
+        private async Task WaitAsync(int ms, CancellationToken ct)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, ms * timeScale)), ct);
+            while (gate.IsPaused)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(Tick), ct);
+            }
+        }
+    }
+
+    internal sealed class DemoGate : IProcessGate
+    {
+        private volatile bool _paused;
+
+        public bool IsPaused => _paused;
+
+        public void Pause() => _paused = true;
+
+        public void Resume() => _paused = false;
+    }
+
+    private sealed class DemoGpu : IGpuMonitor
+    {
+        private readonly Random _random = new(7);
+
+        public Task<string?> NameAsync(CancellationToken cancellationToken) => Task.FromResult<string?>("RTX 4070");
+
+        public Task<double?> EncoderLoadAsync(CancellationToken cancellationToken)
+        {
+            lock (_random)
+            {
+                return Task.FromResult<double?>(78 + (_random.NextDouble() * 14));
+            }
+        }
+    }
+
+    internal sealed class DemoDisk : ILibraryDisk
+    {
+        private static readonly DateTime Written = new(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        private readonly Dictionary<string, long> _files = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _folders = new(StringComparer.OrdinalIgnoreCase);
+
+        public void AddFile(string path, long size)
+        {
+            _files[path] = size;
+            for (var dir = Path.GetDirectoryName(path); !string.IsNullOrEmpty(dir); dir = Path.GetDirectoryName(dir))
+            {
+                _folders.Add(dir);
+            }
+        }
+
+        public bool DirectoryExists(string path) => _folders.Contains(path.TrimEnd('\\'));
+
+        public IEnumerable<string> EnumerateDirectories(string path) =>
+            _folders.Where(f => Same(Path.GetDirectoryName(f), path)).Order(StringComparer.OrdinalIgnoreCase).ToList();
+
+        public IEnumerable<string> EnumerateFiles(string path) =>
+            _files.Keys.Where(f => Same(Path.GetDirectoryName(f), path)).Order(StringComparer.OrdinalIgnoreCase).ToList();
+
+        public FileStamp? Stamp(string path) => _files.TryGetValue(path, out var size) ? new FileStamp(size, Written) : null;
+
+        private static bool Same(string? folder, string path) =>
+            string.Equals(folder, path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class DemoProbe : IMediaProbe
+    {
+        public ConcurrentDictionary<string, MediaInfo> Results { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Task<MediaInfo> ProbeAsync(string path, CancellationToken cancellationToken) =>
+            Results.TryGetValue(path, out var info)
+                ? Task.FromResult(info)
+                : Task.FromException<MediaInfo>(new FileNotFoundException("Not in the demo library", path));
+
+        public Task<MediaInfo> DetectClosedCaptionsAsync(string path, MediaInfo info, CancellationToken cancellationToken) =>
+            Task.FromResult(info);
+    }
+
+    private sealed class MemoryJournal : IJournalStore
+    {
+        private readonly List<JournalEntry> _entries = [];
+
+        public void Append(JournalEntry entry)
+        {
+            lock (_entries)
+            {
+                _entries.Add(entry);
+            }
+        }
+
+        public IReadOnlyList<JournalEntry> ReadAll()
+        {
+            lock (_entries)
+            {
+                return _entries.ToList();
+            }
+        }
+    }
+}
