@@ -91,10 +91,10 @@
                                                     Foreground="{DynamicResource SR.Phosphor}" Effect="{DynamicResource SR.PhosphorTextGlow}"
                                                     HorizontalAlignment="Center" />
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
-                                        <sr:TrackedText Text="&#x2212;" Style="{DynamicResource SR.Silk}" FontSize="28" FontWeight="Bold" Tracking="0"
+                                        <sr:TrackedText x:Name="PART_WindSign" Text="&#x2212;" Visibility="Hidden" Style="{DynamicResource SR.Silk}" FontSize="28" FontWeight="Bold" Tracking="0"
                                                         Margin="0,0,3,4" VerticalAlignment="Center" Foreground="{DynamicResource SR.Phosphor}"
                                                         Effect="{DynamicResource SR.PhosphorTextGlow}" />
-                                        <sr:SevenSegmentDisplay x:Name="PART_WindDigits" Text=" 0" DigitHeight="40" Spacing="3" Glow="True"
+                                        <sr:SevenSegmentDisplay x:Name="PART_WindDigits" Text="  " DigitHeight="40" Spacing="3" Glow="True"
                                                                 UnlitBrush="Transparent" AutomationProperties.Name="Percent smaller" />
                                         <sr:TrackedText Text="%" Style="{DynamicResource SR.Silk}" FontSize="24" FontWeight="Bold" Tracking="0"
                                                         Margin="4,0,0,0" VerticalAlignment="Bottom" Foreground="{DynamicResource SR.Phosphor}"

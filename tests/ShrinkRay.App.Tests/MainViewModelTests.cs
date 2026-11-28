@@ -596,8 +596,8 @@ public class MainViewModelTests
         Assert.Equal("Encoding", vm.RunLamp.Label);
         Assert.Equal(TrackKind.Encoding, vm.Tracks[0].Kind);
 
-        // The episode readout owns the percent; the row says what it is doing.
-        Assert.Equal("ENCODING", vm.Tracks[0].StatusText);
+        // The episode readout owns the percent and the header the step; the row says NOW.
+        Assert.Equal("NOW", vm.Tracks[0].StatusText);
         Assert.Contains("encoding, 39 percent", vm.Tracks[0].AutomationName);
         Assert.Equal(LampState.Active, vm.Seasons[0].Lamp);
         Assert.False(vm.CanEditQuality);
@@ -732,7 +732,7 @@ public class MainViewModelTests
         var timing = ScriptedRunner.Timing;
         Assert.Equal("Encoding", vm.RunLamp.Label);
         Assert.Equal(ScriptedRunner.Percent(timing.Fraction(EpisodePhase.Encoding, 0.5)), vm.PercentDigits);
-        Assert.Equal("ENCODING", vm.Tracks[0].StatusText);
+        Assert.Equal("NOW", vm.Tracks[0].StatusText);
         Assert.Contains("encoding 50%", vm.EpisodeDetail);
 
         rig.Runner.Report(EpisodePhase.Verifying);
@@ -749,7 +749,7 @@ public class MainViewModelTests
         Assert.Equal("Uploading", vm.RunLamp.Label);
         rig.Runner.Report(EpisodePhase.Swapping);
         Assert.Equal("Swapping", vm.RunLamp.Label);
-        Assert.Equal("99.9", vm.PercentDigits);
+        Assert.Equal(" 99", vm.PercentDigits);
         Assert.Contains("encoding, 99 percent", vm.Tracks[0].AutomationName);
 
         rig.Runner.Hold[first].SetResult();

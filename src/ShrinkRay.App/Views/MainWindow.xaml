@@ -150,11 +150,6 @@
             <DataTemplate x:Key="TrackRow" DataType="{x:Type vm:TrackViewModel}">
                 <Grid Height="31" Background="Transparent" ToolTip="{Binding Detail}" ToolTipService.IsEnabled="{Binding Detail, Converter={StaticResource NotEmpty}}"
                       AutomationProperties.Name="{Binding AutomationName}">
-                    <Rectangle Fill="{DynamicResource SR.PhosphorRowTint}" HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
-                        <Rectangle.RenderTransform>
-                            <ScaleTransform ScaleX="{Binding Progress}" />
-                        </Rectangle.RenderTransform>
-                    </Rectangle>
                     <Border BorderBrush="{DynamicResource SR.JCardRule}" BorderThickness="0,0,0,1" />
                     <Grid Margin="0,0,10,1">
                         <Grid.ColumnDefinitions>
@@ -169,7 +164,7 @@
                                    FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource SR.CardInk}" />
                         <TextBlock Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Medium" FontSize="14" Foreground="{DynamicResource SR.CardInkSoft}" />
-                        <TextBlock Grid.Column="3" Style="{StaticResource Pixel}" Text="{Binding SizeText}" HorizontalAlignment="Right"
+                        <TextBlock x:Name="Size" Grid.Column="3" Style="{StaticResource Pixel}" Text="{Binding SizeText}" HorizontalAlignment="Right"
                                    VerticalAlignment="Center" Foreground="{DynamicResource SR.CardInkSoft}" />
                         <sr:TrackedText x:Name="Status" Grid.Column="4" Text="{Binding StatusText}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                         FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Bold" FontSize="12" Tracking="0.1" Foreground="{DynamicResource SR.CardInkFaint}" />
@@ -186,6 +181,8 @@
                     <DataTrigger Binding="{Binding Kind}" Value="Shrunk">
                         <Setter TargetName="Stripe" Property="Fill" Value="{DynamicResource SR.StripeDone}" />
                         <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SR.CardDoneInk}" />
+                        <!-- The new size, in the done ink so it never passes for the original's -->
+                        <Setter TargetName="Size" Property="Foreground" Value="{DynamicResource SR.CardDoneInk}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Kind}" Value="Encoding">
                         <Setter TargetName="Stripe" Property="Fill" Value="{DynamicResource SR.Phosphor}" />
@@ -296,7 +293,7 @@
 
                         <ContentControl Style="{StaticResource SR.Bezel}">
                             <DockPanel>
-                                <DockPanel DockPanel.Dock="Top" Margin="4,0,0,8" Height="29">
+                                <DockPanel DockPanel.Dock="Top" Margin="4,0,0,8" Height="29" ClipToBounds="True">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="{Binding SortText}"
                                             Command="{Binding ToggleSortCommand}" AutomationProperties.Name="{Binding SortName}"
                                             ToolTip="{Binding SortName}" />
@@ -445,7 +442,10 @@
                             <ContentControl Grid.Column="2" Style="{StaticResource SR.Readout}" Padding="22,8" ToolTip="{Binding ShowLeftDetail}"
                                             AutomationProperties.Name="{Binding ShowLeftName}">
                                 <DockPanel>
-                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Show left" Margin="0,5,0,0" />
+                                    <DockPanel DockPanel.Dock="Bottom" Margin="0,5,0,0">
+                                        <sr:TrackedText DockPanel.Dock="Right" Style="{StaticResource PlateLabel}" Text="{Binding FinishText}" />
+                                        <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Show left" />
+                                    </DockPanel>
                                     <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <Rectangle Style="{StaticResource Spill}" />
                                         <StackPanel Orientation="Horizontal">
@@ -525,19 +525,18 @@
                     <Grid Grid.Column="4">
                         <ContentControl Style="{StaticResource SR.Bezel}">
                             <DockPanel>
-                                <Grid DockPanel.Dock="Top" Margin="4,0,4,8" Height="20" ClipToBounds="True">
-                                    <sr:TrackedText Style="{StaticResource SR.Silk}" Text="{Binding TracksHeading}" VerticalAlignment="Center" />
-                                </Grid>
                                 <!-- Browsing another show during a run: the tape and the run stay with the show that is encoding.
-                                     The queue key puts the listed show in line behind it. -->
-                                <WrapPanel DockPanel.Dock="Top">
-                                    <Button Style="{StaticResource TextKey}" Content="{Binding QueueKeyText}" Margin="0,0,8,8"
-                                            Command="{Binding ToggleQueueCommand}" AutomationProperties.Name="{Binding QueueKeyText}"
-                                            Visibility="{Binding CanQueueShown, Converter={StaticResource Visible}}" />
-                                    <Button Style="{StaticResource TextKey}" Content="{Binding BackText}" Margin="0,0,0,8"
+                                     The queue key puts the listed show in line behind it. The keys share the heading's line,
+                                     as the library's sort key does, so the list never moves when they come and go. -->
+                                <DockPanel DockPanel.Dock="Top" Margin="4,0,0,8" Height="29">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="{Binding BackText}" Margin="8,0,0,0"
                                             Command="{Binding BackToRunCommand}" AutomationProperties.Name="{Binding BackText}"
                                             Visibility="{Binding IsBrowsing, Converter={StaticResource Visible}}" />
-                                </WrapPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="{Binding QueueKeyText}"
+                                            Command="{Binding ToggleQueueCommand}" AutomationProperties.Name="{Binding QueueKeyText}"
+                                            Visibility="{Binding CanQueueShown, Converter={StaticResource Visible}}" />
+                                    <sr:TrackedText Style="{StaticResource SR.Silk}" Text="{Binding TracksHeading}" VerticalAlignment="Center" />
+                                </DockPanel>
                                 <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Seasons}" Margin="0,0,0,6" Focusable="False">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -556,13 +555,13 @@
                                     <DockPanel>
                                         <Grid DockPanel.Dock="Top" Height="20" Margin="0,2,10,0">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="18" />
+                                                <ColumnDefinition Width="10" />
                                                 <ColumnDefinition Width="60" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="58" />
                                                 <ColumnDefinition Width="80" />
                                             </Grid.ColumnDefinitions>
-                                            <sr:TrackedText Grid.Column="1" Text="Ep" Style="{StaticResource CardHead}" />
+                                            <sr:TrackedText Grid.Column="1" Text="Ep" Style="{StaticResource CardHead}" Margin="8,0,0,0" />
                                             <sr:TrackedText Grid.Column="2" Text="Title" Style="{StaticResource CardHead}" />
                                             <sr:TrackedText Grid.Column="3" Text="Size GB" Style="{StaticResource CardHead}" HorizontalAlignment="Right" />
                                             <sr:TrackedText Grid.Column="4" Text="Status" Style="{StaticResource CardHead}" HorizontalAlignment="Right" />
@@ -636,6 +635,7 @@
 
                         <!-- One bar: the lit LEDs are what the show weighs after, the dark ones are what it gives back -->
                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                            <sr:TrackedText Style="{StaticResource SR.SilkOnPlate}" Text="Show size when done" Margin="0,0,0,8" />
                             <Border Style="{StaticResource SR.LedSlot}">
                                 <sr:LedBar Fraction="{Binding AfterFraction}" Segments="40" Height="18" Glow="True"
                                            AutomationProperties.Name="{Binding SizeCaption}" />

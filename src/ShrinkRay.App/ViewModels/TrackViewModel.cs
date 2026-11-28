@@ -179,15 +179,15 @@ public sealed class TrackViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The row says what it is doing in a word and keeps its size. The deck's episode readout owns
-    /// the percent, and the size changes once, when the smaller file takes the original's place.
+    /// The row says NOW and keeps its size. The header lamp names the step and the deck's episode
+    /// readout owns the percent; the size changes once, when the smaller file takes the original's place.
     /// </summary>
     /// <param name="progress">How far through the whole episode, 0 to 1: the row's tinted bar.</param>
     public void SetEncoding(double progress)
     {
         Kind = TrackKind.Encoding;
         Progress = Math.Clamp(progress, 0, 1);
-        StatusText = "ENCODING";
+        StatusText = "NOW";
         SizeText = Format.Gigabytes(OriginalBytes);
         Detail = "Working on it now.";
         Raise(nameof(AutomationName));
@@ -201,7 +201,9 @@ public sealed class TrackViewModel : ObservableObject
         var savings = OriginalBytes > 0 ? 1 - (double)newBytes / OriginalBytes : 0;
         StatusText = savings > 0 ? "−" + Format.Percent(savings) : "SHRUNK";
         SizeText = Format.Gigabytes(newBytes);
-        Detail = "Replaced after every check passed.";
+        Detail = OriginalBytes > newBytes
+            ? $"Replaced after every check passed. Was {Format.Gigabytes(OriginalBytes)} GB."
+            : "Replaced after every check passed.";
         Raise(nameof(SavedBytes));
         Raise(nameof(AutomationName));
     }

@@ -77,6 +77,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private TrackViewModel? _banked;
     private DateTime _bankedFrom;
+    private DateTime _holdUntil;
+    private bool _holding;
     private DateTime _bankedUntil;
     private int _bankedCount;
 
@@ -433,10 +435,21 @@ public sealed partial class MainViewModel : ObservableObject
         ? Math.Min(999, Math.Round(f)).ToString("0", CultureInfo.InvariantCulture).PadLeft(3)
         : "  0";
 
-    /// <summary>The whole episode: copy, encode, check and upload as one count. Dark with no episode running.</summary>
-    public string PercentDigits => _current is null
-        ? "   "
-        : Math.Min(99.9, _overall * 100).ToString("0.0", CultureInfo.InvariantCulture).PadLeft(4);
+    /// <summary>
+    /// The whole episode as one count in whole percents: copy, encode, check and upload. It reads 100
+    /// while the cassette plays the wind for the file just replaced, and is dark with no episode running.
+    /// </summary>
+    public string PercentDigits => _holding
+        ? "100"
+        : _current is null
+            ? "   "
+            : Math.Min(99, Math.Floor(_overall * 100)).ToString("0", CultureInfo.InvariantCulture).PadLeft(3);
+
+    /// <summary>
+    /// True while the deck holds on the file just replaced, for as long as the cassette's wind plays.
+    /// The engine has moved on; the readouts and the next row wait and then switch over together.
+    /// </summary>
+    public bool IsHoldingPayoff => _holding;
 
     /// <summary>The episode counter's tooltip: which episode and step, and the speed and tape time the counter left off.</summary>
     public string EpisodeDetail => _current is null
@@ -447,10 +460,12 @@ public sealed partial class MainViewModel : ObservableObject
         ? $"{Phase.ToLowerInvariant()} {Math.Floor(_step * 100)}%"
         : Phase.ToLowerInvariant();
 
-    public string EpisodeCounterName => _current is null ? "No episode running" : $"Episode {PercentDigits.Trim()} percent";
+    public string EpisodeCounterName => _holding
+        ? "Episode done"
+        : _current is null ? "No episode running" : $"Episode {PercentDigits.Trim()} percent";
 
     /// <summary>The LED bar under the episode counter: the same 0 to 1 the percent reads.</summary>
-    public double EpisodeFraction => _overall;
+    public double EpisodeFraction => _holding ? 1 : _overall;
 
     /// <summary>The lamp on the tape path's encoder head, lit while NVENC is working.</summary>
     public LampState HeadLamp => IsSpinning && _phase == EpisodePhase.Encoding ? LampState.Active : LampState.Off;
@@ -465,6 +480,11 @@ public sealed partial class MainViewModel : ObservableObject
         ? "Time left for the whole show"
         : $"About {Format.Duration(TimeLeft).ToLowerInvariant()} left for {_tracks.Count(t => t.IsQueueable || t.Kind == TrackKind.Encoding)} episodes, copying and checking included, encoding at {Math.Round(SpeedFps)} frames per second"
             + (HasQueue ? $". Then {QueueCount} queued, about {Format.Duration(QueueTime).ToLowerInvariant()}" : "");
+
+    /// <summary>When the show should finish, by the clock, such as <c>DONE ~3:40 AM</c>. Only while encoding.</summary>
+    public string FinishText => !IsEncoding || ShowLeftMinutes <= 0
+        ? ""
+        : "Done ~" + (_s.Now() + TimeLeft).ToString("h:mm tt", CultureInfo.InvariantCulture);
 
     public string ShowLeftName => _loaded is null ? "Show time left, none" : $"Show time left, {Format.Duration(TimeLeft).ToLowerInvariant()}";
 
@@ -528,9 +548,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The NVENC load bar, 0 to 1.</summary>
     public double LoadFraction => Math.Clamp(_encoderLoad / 100, 0, 1);
 
-    /// <summary>The instrument strip's tooltip: the figures behind its two bars.</summary>
-    public string InstrumentsDetail =>
-        $"Output video {_bitrate.ToString("0.0", CultureInfo.InvariantCulture)} megabits per second. NVENC load {Math.Round(_encoderLoad)} percent";
+    /// <summary>The instrument strip's tooltip: the figures behind its two bars, or why they are dark.</summary>
+    public string InstrumentsDetail => _bitrate <= 0 && _encoderLoad <= 0
+        ? "Bitrate and NVENC load read while an episode encodes"
+        : $"Output video {(_bitrate > 0 ? _bitrate.ToString("0.0", CultureInfo.InvariantCulture) + " megabits per second" : "bitrate not read yet")}. NVENC load {Math.Round(_encoderLoad)} percent";
 
     /// <summary>The Quality row's choices in the service panel, one per detent.</summary>
     public ObservableCollection<CqChipViewModel> CqChips { get; } = [];

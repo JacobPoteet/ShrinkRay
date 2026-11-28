@@ -19,6 +19,7 @@ namespace ShrinkRay.Theme.Controls;
 [TemplatePart(Name = "PART_WindRing", Type = typeof(FrameworkElement))]
 [TemplatePart(Name = "PART_WindGhost", Type = typeof(FrameworkElement))]
 [TemplatePart(Name = "PART_WindDigits", Type = typeof(SevenSegmentDisplay))]
+[TemplatePart(Name = "PART_WindSign", Type = typeof(FrameworkElement))]
 public partial class TapeDeck
 {
     public static readonly DependencyProperty WindProperty = DependencyProperty.Register(
@@ -64,6 +65,7 @@ public partial class TapeDeck
     private FrameworkElement? _ring;
     private FrameworkElement? _ghost;
     private SevenSegmentDisplay? _digits;
+    private FrameworkElement? _sign;
     private ScaleTransform? _ringScale;
 
     public TapeDeck()
@@ -104,6 +106,7 @@ public partial class TapeDeck
         _ring = GetTemplateChild("PART_WindRing") as FrameworkElement;
         _ghost = GetTemplateChild("PART_WindGhost") as FrameworkElement;
         _digits = GetTemplateChild("PART_WindDigits") as SevenSegmentDisplay;
+        _sign = GetTemplateChild("PART_WindSign") as FrameworkElement;
         _ringScale = null;
         if (_ring is not null)
         {
@@ -231,7 +234,13 @@ public partial class TapeDeck
             return;
         }
 
-        _digits.Text = wind is null ? " 0" : WindMath.SavedDigits(wind.SourceBytes, wind.OutputBytes);
+        // Dark until the count starts, so the first frame never reads "- 0 %".
+        _digits.Text = wind is null ? "  " : WindMath.SavedDigits(wind.SourceBytes, wind.OutputBytes);
+        if (_sign is not null)
+        {
+            _sign.Visibility = wind is null ? Visibility.Hidden : Visibility.Visible;
+        }
+
         _digits.Roll = roll && wind is not null ? new CounterRoll(" 0", wind.Serial) : null;
     }
 

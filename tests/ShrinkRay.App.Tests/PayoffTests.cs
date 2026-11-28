@@ -111,6 +111,7 @@ public class PayoffTests
     public async Task The_episode_bar_and_the_head_lamp_follow_the_encode()
     {
         var (rig, vm, second) = await AfterTheFirstAsync();
+        rig.AfterTheWind(vm);
 
         Assert.Equal(ScriptedRunner.Timing.Fraction(EpisodePhase.Encoding, 0.5), vm.EpisodeFraction, 6);
         Assert.Equal(LampState.Active, vm.HeadLamp);
@@ -124,6 +125,10 @@ public class PayoffTests
         Assert.Equal(LampState.Off, vm.HeadLamp);
 
         await FinishAsync(rig, vm, second);
+
+        // The finished episode reads full while the wind plays, then the readout empties.
+        Assert.Equal(1, vm.EpisodeFraction);
+        rig.AfterTheWind(vm);
         Assert.Equal(0, vm.EpisodeFraction);
         Assert.Equal(LampState.Off, vm.HeadLamp);
     }

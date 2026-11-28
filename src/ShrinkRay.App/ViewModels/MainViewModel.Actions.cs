@@ -578,7 +578,10 @@ public sealed partial class MainViewModel
 
         _timing = TimingFor(_current);
         _meter = new PhaseMeter(_current.Record.FrameCount ?? 0, _s.Now());
-        _current.SetEncoding(0);
+        if (!_holding)
+        {
+            _current.SetEncoding(0);
+        }
         _estimator?.Rebase(_s.Now(), FramesLeft(), OtherLeft());
         if (!IsBrowsing && _current.Record.Season != _selectedSeason)
         {
@@ -643,7 +646,11 @@ public sealed partial class MainViewModel
             _overall = Math.Max(_overall, timing.Fraction(_phase, _step));
         }
 
-        _current.SetEncoding(_overall);
+        if (!_holding)
+        {
+            _current.SetEncoding(_overall);
+        }
+
         _estimator?.Sample(_s.Now(), FramesLeft(), _fps, OtherLeft());
         RefreshReadouts();
         RefreshTransport();
@@ -728,6 +735,8 @@ public sealed partial class MainViewModel
         EndBank();
         _banked = track;
         _bankedFrom = _s.Now() + WindMath.TotalsRollAt;
+        _holdUntil = _s.Now() + WindMath.End;
+        _holding = true;
         _bankedUntil = _bankedFrom + BankedHold;
         _bankedCount++;
         track.Stamp();
@@ -736,6 +745,14 @@ public sealed partial class MainViewModel
         LifetimeSavedRoll = new CounterRoll(lifetimeBefore, _bankedCount, WindMath.TotalsRollAt);
         Wind = new TapeWind(track.OriginalBytes, track.NewBytes ?? track.OriginalBytes, _bankedCount, track.Code, track.Title);
         Raise(nameof(IsBanked), nameof(IsBankedLit), nameof(BankedLamp), nameof(SavedRoll), nameof(LifetimeSavedRoll), nameof(Wind));
+    }
+
+    /// <summary>The wind has played: the next episode's row and the readouts catch up at once.</summary>
+    private void EndHold()
+    {
+        _holding = false;
+        _current?.SetEncoding(_overall);
+        RefreshAll();
     }
 
     /// <summary>Puts the lamp out once the payoff has had its time. The stamp stays on the row.</summary>
@@ -842,6 +859,11 @@ public sealed partial class MainViewModel
     /// </summary>
     public void Tick()
     {
+        if (_holding && _s.Now() >= _holdUntil)
+        {
+            EndHold();
+        }
+
         if (_banked is not null && _s.Now() >= _bankedUntil)
         {
             EndBank();
@@ -854,7 +876,7 @@ public sealed partial class MainViewModel
         if (IsEncoding)
         {
             // The counter counts down with the clock, so it reads again on every tick.
-            Raise(nameof(ShowLeftHourDigits), nameof(ShowLeftMinuteDigits), nameof(ShowLeftDetail), nameof(ShowLeftName));
+            Raise(nameof(ShowLeftHourDigits), nameof(ShowLeftMinuteDigits), nameof(ShowLeftDetail), nameof(ShowLeftName), nameof(FinishText));
             RaiseRunLeft();
         }
 
@@ -1049,7 +1071,7 @@ public sealed partial class MainViewModel
         Raise(nameof(SourceCaption), nameof(SourceDetail), nameof(OutputCaption), nameof(OutputDetail), nameof(SourcePack),
             nameof(OutputPack), nameof(IsSpinning), nameof(EpisodeDigits), nameof(TapeTimeDigits), nameof(TapeTotalText),
             nameof(FpsDigits), nameof(PercentDigits), nameof(EpisodeDetail), nameof(EpisodeCounterName), nameof(ShowLeftHourDigits),
-            nameof(ShowLeftMinuteDigits), nameof(ShowLeftDetail), nameof(ShowLeftName), nameof(DeckAutomationName), nameof(SizeCaption),
+            nameof(ShowLeftMinuteDigits), nameof(ShowLeftDetail), nameof(ShowLeftName), nameof(FinishText), nameof(DeckAutomationName), nameof(SizeCaption),
             nameof(SizeBeforeText), nameof(SizeAfterText), nameof(AfterFraction),
             nameof(EncodeLampBlink), nameof(EpisodeFraction), nameof(HeadLamp));
         RaiseRunLeft();
@@ -1137,7 +1159,7 @@ public sealed partial class MainViewModel
         }
         else if (_queue is not null)
         {
-            RunLamp.Show(_current is null ? "Encoding" : Phase, LampState.Red, blink: true);
+            RunLamp.Show(_holding ? "Swapped" : _current is null ? "Encoding" : Phase, LampState.Red, blink: true);
         }
         else if (_attention.Count > 0)
         {

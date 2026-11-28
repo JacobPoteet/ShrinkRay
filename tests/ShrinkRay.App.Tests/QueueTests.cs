@@ -167,6 +167,7 @@ public class QueueTests
             Assert.True(vm.IsBrowsing);
             Assert.Equal("Bluey", vm.TracksHeading);
             Assert.Equal("Back to Sintel", vm.BackText);
+            rig.AfterTheWind(vm);
             vm.BackToRunCommand.Execute(null);
             Assert.Equal("S01E01", vm.Tracks.Single().Code);
             Assert.Equal(TrackKind.Encoding, vm.Tracks[0].Kind);

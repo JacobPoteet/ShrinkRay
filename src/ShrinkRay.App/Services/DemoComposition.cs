@@ -117,7 +117,7 @@ public static class DemoComposition
             Ledger = ledger,
             Gate = gate,
             Gpu = new DemoGpu(),
-            CreateRunner = _ => new DemoRunner(disk, sizes, ratios, gate, timeScale),
+            CreateRunner = settings => new DemoRunner(disk, sizes, ratios, gate, timeScale, settings.ScratchFolder),
             Recover = (_, _) => Task.FromResult<IReadOnlyList<RecoveryAction>>([]),
             ApplyTheme = applyTheme ?? ThemeManager.Apply,
             ResolveTool = name => name,
@@ -163,10 +163,12 @@ public static class DemoComposition
     /// <summary>
     /// Plays an episode's steps on a short clock: the probe, the copy to scratch, an encode that
     /// reports a frame rate like a real NVENC run, the checks, the upload and the swap. It changes
-    /// nothing but the size the deck reads back for the file afterwards.
+    /// nothing but the sizes the deck reads back: the encode's output growing in scratch, which
+    /// drives the bitrate bar, and the file's new size afterwards.
     /// </summary>
     internal sealed class DemoRunner(
-        DemoDisk disk, ConcurrentDictionary<string, long> sizes, ConcurrentDictionary<string, double> ratios, DemoGate gate, double timeScale)
+        DemoDisk disk, ConcurrentDictionary<string, long> sizes, ConcurrentDictionary<string, double> ratios, DemoGate gate, double timeScale,
+        string scratchFolder)
         : IEpisodeRunner
     {
         private const int Tick = 100;
@@ -179,10 +181,13 @@ public static class DemoComposition
 
             await TransferAsync(EpisodePhase.Copying, size, 1500, progress, cancellationToken);
 
+            var newSize = (long)(size * ratios.GetValueOrDefault(sourcePath, 0.45));
+            var encoded = Path.Combine(EpisodePipeline.WorkFolder(scratchFolder, sourcePath), "encoded" + Path.GetExtension(sourcePath));
             var steps = Steps(7000);
             for (var i = 0; i <= steps; i++)
             {
                 var percent = 100.0 * i / steps;
+                sizes[encoded] = (long)(newSize * percent / 100);
                 var fps = 310 + (22 * Math.Sin(i / 6.0)) + (6 * Math.Sin(i * 1.7));
                 progress?.Report(new EpisodeProgress(EpisodePhase.Encoding, new EncodeProgress(1, 1, percent, fps, 305, null)));
                 await WaitAsync(7000 / steps, cancellationToken);
@@ -191,7 +196,7 @@ public static class DemoComposition
             progress?.Report(new EpisodeProgress(EpisodePhase.Verifying));
             await WaitAsync(1200, cancellationToken);
 
-            var newSize = (long)(size * ratios.GetValueOrDefault(sourcePath, 0.45));
+            sizes.TryRemove(encoded, out _);
             await TransferAsync(EpisodePhase.Uploading, newSize, 1300, progress, cancellationToken);
 
             progress?.Report(new EpisodeProgress(EpisodePhase.Swapping));
