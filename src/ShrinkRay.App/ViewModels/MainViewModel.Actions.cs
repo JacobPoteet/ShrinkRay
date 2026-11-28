@@ -578,7 +578,7 @@ public sealed partial class MainViewModel
 
         _timing = TimingFor(_current);
         _meter = new PhaseMeter(_current.Record.FrameCount ?? 0, _s.Now());
-        _current.SetEncoding(0, 0, Ratio);
+        _current.SetEncoding(0);
         _estimator?.Rebase(_s.Now(), FramesLeft(), OtherLeft());
         if (!IsBrowsing && _current.Record.Season != _selectedSeason)
         {
@@ -643,7 +643,7 @@ public sealed partial class MainViewModel
             _overall = Math.Max(_overall, timing.Fraction(_phase, _step));
         }
 
-        _current.SetEncoding(_overall, _progress, Ratio);
+        _current.SetEncoding(_overall);
         _estimator?.Sample(_s.Now(), FramesLeft(), _fps, OtherLeft());
         RefreshReadouts();
         RefreshTransport();
@@ -727,12 +727,15 @@ public sealed partial class MainViewModel
     {
         EndBank();
         _banked = track;
-        _bankedUntil = _s.Now() + BankedHold;
+        _bankedFrom = _s.Now() + WindMath.TotalsRollAt;
+        _bankedUntil = _bankedFrom + BankedHold;
         _bankedCount++;
         track.Stamp();
-        SavedRoll = new CounterRoll(savedBefore, _bankedCount);
-        LifetimeSavedRoll = new CounterRoll(lifetimeBefore, _bankedCount);
-        Raise(nameof(IsBanked), nameof(BankedLamp), nameof(SavedRoll), nameof(LifetimeSavedRoll));
+        // The cassette's count goes first, then the row's stamp, then these totals.
+        SavedRoll = new CounterRoll(savedBefore, _bankedCount, WindMath.TotalsRollAt);
+        LifetimeSavedRoll = new CounterRoll(lifetimeBefore, _bankedCount, WindMath.TotalsRollAt);
+        Wind = new TapeWind(track.OriginalBytes, track.NewBytes ?? track.OriginalBytes, _bankedCount, track.Code, track.Title);
+        Raise(nameof(IsBanked), nameof(IsBankedLit), nameof(BankedLamp), nameof(SavedRoll), nameof(LifetimeSavedRoll), nameof(Wind));
     }
 
     /// <summary>Puts the lamp out once the payoff has had its time. The stamp stays on the row.</summary>
@@ -745,7 +748,7 @@ public sealed partial class MainViewModel
 
         _banked.SettleStamp();
         _banked = null;
-        Raise(nameof(IsBanked), nameof(BankedLamp));
+        Raise(nameof(IsBanked), nameof(IsBankedLit), nameof(BankedLamp));
     }
 
     private void ApplyResult(TrackViewModel track, PipelineResult result)
@@ -842,6 +845,10 @@ public sealed partial class MainViewModel
         if (_banked is not null && _s.Now() >= _bankedUntil)
         {
             EndBank();
+        }
+        else if (_banked is not null)
+        {
+            Raise(nameof(IsBankedLit), nameof(BankedLamp));
         }
 
         if (IsEncoding)

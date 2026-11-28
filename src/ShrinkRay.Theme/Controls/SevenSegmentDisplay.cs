@@ -45,7 +45,7 @@ public class SevenSegmentDisplay : LitReadout
         "RollProgress", typeof(double), typeof(SevenSegmentDisplay),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private static readonly System.TimeSpan RollTime = System.TimeSpan.FromSeconds(1.6);
+    private static readonly System.TimeSpan RollTime = RollMath.Time;
 
     static SevenSegmentDisplay()
     {
@@ -204,9 +204,20 @@ public class SevenSegmentDisplay : LitReadout
     private static void OnRollChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var display = (SevenSegmentDisplay)d;
-        display.BeginAnimation(RollProgressProperty, e.NewValue is null || !MotionPolicy.IsMotionEnabled
-            ? null
-            : new DoubleAnimation(0, 1, RollTime) { FillBehavior = FillBehavior.Stop });
+        if (e.NewValue is not CounterRoll roll || !MotionPolicy.IsMotionEnabled)
+        {
+            display.BeginAnimation(RollProgressProperty, null);
+            display.InvalidateVisual();
+            return;
+        }
+
+        // It reads the old number through the delay, then counts up.
+        var delay = roll.Delay < System.TimeSpan.Zero ? System.TimeSpan.Zero : roll.Delay;
+        var count = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        count.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(System.TimeSpan.Zero)));
+        count.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(delay)));
+        count.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(delay + RollTime)));
+        display.BeginAnimation(RollProgressProperty, count);
         display.InvalidateVisual();
     }
 

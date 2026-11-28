@@ -90,7 +90,7 @@ public sealed class TrackViewModel : ObservableObject
         {
             var state = Kind switch
             {
-                TrackKind.Encoding => "encoding, " + (StatusText.Length > 0 ? StatusText : "starting"),
+                TrackKind.Encoding => $"encoding, {Math.Min(99, (int)Math.Floor(Progress * 100))} percent",
                 TrackKind.Shrunk => "shrunk, " + StatusText,
                 TrackKind.Kept => "kept the original",
                 TrackKind.Failed => "failed",
@@ -178,15 +178,17 @@ public sealed class TrackViewModel : ObservableObject
         Raise(nameof(AutomationName));
     }
 
-    /// <param name="progress">How far through the whole episode, 0 to 1: the tinted bar and the percent.</param>
-    /// <param name="encoded">How far through the encode, 0 to 1, for the growing size figure.</param>
-    /// <param name="ratio">Expected output size over source size.</param>
-    public void SetEncoding(double progress, double encoded, double ratio)
+    /// <summary>
+    /// The row says what it is doing in a word and keeps its size. The deck's episode readout owns
+    /// the percent, and the size changes once, when the smaller file takes the original's place.
+    /// </summary>
+    /// <param name="progress">How far through the whole episode, 0 to 1: the row's tinted bar.</param>
+    public void SetEncoding(double progress)
     {
         Kind = TrackKind.Encoding;
         Progress = Math.Clamp(progress, 0, 1);
-        StatusText = Math.Min(99, (int)Math.Floor(Progress * 100)).ToString(CultureInfo.InvariantCulture) + "%";
-        SizeText = Format.Gigabytes((long)(OriginalBytes * ratio * Math.Clamp(encoded, 0, 1)));
+        StatusText = "ENCODING";
+        SizeText = Format.Gigabytes(OriginalBytes);
         Detail = "Working on it now.";
         Raise(nameof(AutomationName));
     }

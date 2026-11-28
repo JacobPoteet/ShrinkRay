@@ -1,6 +1,7 @@
 using ShrinkRay.App.ViewModels;
 using ShrinkRay.Core.Pipeline;
 using ShrinkRay.Theme.Controls;
+using ShrinkRay.Theme.Mechanics;
 
 namespace ShrinkRay.App.Tests;
 
@@ -39,7 +40,13 @@ public class PayoffTests
         var (rig, vm, second) = await AfterTheFirstAsync();
 
         Assert.True(vm.IsBanked);
+
+        // The lamp waits for the totals' roll, after the cassette's count and the row's stamp.
+        Assert.Equal(LampState.Off, vm.BankedLamp);
+        rig.Now += WindMath.TotalsRollAt;
+        vm.Tick();
         Assert.Equal(LampState.Ok, vm.BankedLamp);
+        Assert.True(vm.IsBankedLit);
         Assert.True(vm.Tracks[0].IsStamped);
         Assert.True(vm.Tracks[0].IsStamping);
         Assert.Equal("  0.0", vm.SavedRoll!.From);
@@ -56,11 +63,11 @@ public class PayoffTests
     }
 
     [Fact]
-    public async Task The_lamp_goes_out_after_six_seconds_and_the_stamp_stays_on_the_row()
+    public async Task The_lamp_goes_out_six_seconds_after_it_lights_and_the_stamp_stays_on_the_row()
     {
         var (rig, vm, second) = await AfterTheFirstAsync();
 
-        rig.Now = rig.Now.AddSeconds(5.5);
+        rig.Now = rig.Now + WindMath.TotalsRollAt + TimeSpan.FromSeconds(5.5);
         vm.Tick();
         Assert.True(vm.IsBanked);
 

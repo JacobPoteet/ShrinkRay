@@ -40,6 +40,9 @@ public sealed partial class MainViewModel
     /// <summary>The sort key's text: the order the list is in.</summary>
     public string SortText => SortBySavings ? "Most to save" : "A to Z";
 
+    /// <summary>What the number beside each show is, so the column never goes unlabelled.</summary>
+    public string ColumnHeading => SortBySavings ? "Saves GB" : "Size GB";
+
     public string SortName => SortBySavings
         ? "Listed by what they would save. List by name instead"
         : "Listed by name. List by what they would save instead";
@@ -50,7 +53,7 @@ public sealed partial class MainViewModel
         {
             _prefs = _prefs with { SortBySavings = !_prefs.SortBySavings };
             SavePreferences();
-            Raise(nameof(SortBySavings), nameof(SortText), nameof(SortName));
+            Raise(nameof(SortBySavings), nameof(SortText), nameof(SortName), nameof(ColumnHeading));
             RefreshShowDetails();
         });
         ClearSearchCommand = new RelayCommand(() => Search = "", () => _search.Length > 0);

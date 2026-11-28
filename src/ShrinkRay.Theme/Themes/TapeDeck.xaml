@@ -22,15 +22,15 @@
                                        Fill="{DynamicResource SR.DeckWindow}" Stroke="Black" StrokeThickness="2" />
                             <Rectangle Canvas.Left="44" Canvas.Top="70" Width="552" Height="40" RadiusX="12" RadiusY="12" Fill="#09FFFFFF" />
                             <sr:TapeReel Canvas.Left="96" Canvas.Top="66" Width="168" Height="168"
-                                         SecondsPerTurn="{TemplateBinding SourceSecondsPerTurn}"
-                                         Pack="{TemplateBinding SourcePack}" IsSpinning="{TemplateBinding IsSpinning}"
+                                         SecondsPerTurn="{TemplateBinding ShownSourceSecondsPerTurn}"
+                                         Pack="{TemplateBinding ShownSourcePack}" IsSpinning="{TemplateBinding ShownIsSpinning}"
                                          AutomationProperties.Name="Source reel" />
                             <sr:TapeReel Canvas.Left="376" Canvas.Top="66" Width="168" Height="168"
-                                         SecondsPerTurn="{TemplateBinding OutputSecondsPerTurn}"
-                                         Pack="{TemplateBinding OutputPack}" IsSpinning="{TemplateBinding IsSpinning}"
+                                         SecondsPerTurn="{TemplateBinding ShownOutputSecondsPerTurn}"
+                                         Pack="{TemplateBinding ShownOutputPack}" IsSpinning="{TemplateBinding ShownIsSpinning}"
                                          AutomationProperties.Name="Output reel" />
-                            <sr:TapePath Width="640" Height="256" SourcePack="{TemplateBinding SourcePack}"
-                                         OutputPack="{TemplateBinding OutputPack}" IsHitTestVisible="False" />
+                            <sr:TapePath Width="640" Height="256" SourcePack="{TemplateBinding ShownSourcePack}"
+                                         OutputPack="{TemplateBinding ShownOutputPack}" IsHitTestVisible="False" />
                             <Ellipse Canvas.Left="245" Canvas.Top="237" Width="14" Height="14" Fill="{DynamicResource SR.Roller}" Stroke="#3A3833" />
                             <Ellipse Canvas.Left="381" Canvas.Top="237" Width="14" Height="14" Fill="{DynamicResource SR.Roller}" Stroke="#3A3833" />
                             <!-- The encoder head on the tape run; its lamp lights while NVENC is working -->
@@ -42,8 +42,8 @@
                                          State="{TemplateBinding HeadLamp}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                             <sr:CassetteLabel x:Name="FullLabel" Canvas.Left="56" Canvas.Top="4" Width="528" Height="56" Padding="16,4,14,4"
-                                              Title="{TemplateBinding Title}" Episode="{TemplateBinding Episode}"
-                                              EpisodeTitle="{TemplateBinding EpisodeTitle}" />
+                                              Title="{TemplateBinding Title}" Episode="{TemplateBinding ShownEpisode}"
+                                              EpisodeTitle="{TemplateBinding ShownEpisodeTitle}" />
                             <!--
                                 The compact label: the same cream stock and stripes, with the show and the episode
                                 code in marker about half again as large, and no scrolling episode title.
@@ -59,7 +59,7 @@
                                         <Border DockPanel.Dock="Bottom" Height="4" Background="{DynamicResource SR.Stripe1}" />
                                         <Border DockPanel.Dock="Bottom" Height="7" Background="{DynamicResource SR.Stripe3}" />
                                         <DockPanel Margin="16,0,14,0">
-                                            <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding Episode}" Style="{DynamicResource SR.Text.Label}"
+                                            <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding ShownEpisode}" Style="{DynamicResource SR.Text.Label}"
                                                        FontSize="30" VerticalAlignment="Center" Margin="16,0,0,0" />
                                             <TextBlock Text="{TemplateBinding Title}" Style="{DynamicResource SR.Text.Label}" FontSize="36"
                                                        VerticalAlignment="Center" />
@@ -75,6 +75,33 @@
                                                 Foreground="{DynamicResource SR.Phosphor}" Effect="{DynamicResource SR.PhosphorTextGlow}"
                                                 Text="{TemplateBinding OutputCaption}" ToolTip="{TemplateBinding OutputDetail}" />
                             </Grid>
+                            <!--
+                                The shrink wind (TapeDeck.Wind.cs). The ring is drawn the size of a full pack round the
+                                output hub and scaled down onto the new pack; the dashed ghost stays where the
+                                original reached. The one number, how much smaller, reads between the reels.
+                            -->
+                            <Canvas x:Name="PART_WindLayer" Width="640" Height="256" Visibility="Collapsed" IsHitTestVisible="False">
+                                <Ellipse x:Name="PART_WindGhost" Canvas.Left="380" Canvas.Top="70" Width="160" Height="160"
+                                         Stroke="{DynamicResource SR.PhosphorDim}" StrokeThickness="1.5" StrokeDashArray="3 3" />
+                                <Ellipse x:Name="PART_WindRing" Canvas.Left="380" Canvas.Top="70" Width="160" Height="160"
+                                         Stroke="{DynamicResource SR.Phosphor}" StrokeThickness="3" Effect="{DynamicResource SR.PhosphorStrongGlow}" />
+                                <!-- Savings read with a minus sign everywhere, so they never pass for progress -->
+                                <StackPanel Canvas.Left="264" Canvas.Top="112" Width="112">
+                                    <sr:TrackedText x:Name="WindWord" Text="Size" Style="{DynamicResource SR.Silk}" FontSize="12" Tracking="0.18"
+                                                    Foreground="{DynamicResource SR.Phosphor}" Effect="{DynamicResource SR.PhosphorTextGlow}"
+                                                    HorizontalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                        <sr:TrackedText Text="&#x2212;" Style="{DynamicResource SR.Silk}" FontSize="28" FontWeight="Bold" Tracking="0"
+                                                        Margin="0,0,3,4" VerticalAlignment="Center" Foreground="{DynamicResource SR.Phosphor}"
+                                                        Effect="{DynamicResource SR.PhosphorTextGlow}" />
+                                        <sr:SevenSegmentDisplay x:Name="PART_WindDigits" Text=" 0" DigitHeight="40" Spacing="3" Glow="True"
+                                                                UnlitBrush="Transparent" AutomationProperties.Name="Percent smaller" />
+                                        <sr:TrackedText Text="%" Style="{DynamicResource SR.Silk}" FontSize="24" FontWeight="Bold" Tracking="0"
+                                                        Margin="4,0,0,0" VerticalAlignment="Bottom" Foreground="{DynamicResource SR.Phosphor}"
+                                                        Effect="{DynamicResource SR.PhosphorTextGlow}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Canvas>
                         </Canvas>
                     </Viewbox>
                     <ControlTemplate.Triggers>
@@ -85,6 +112,8 @@
                             <Setter TargetName="CompactLabel" Property="Visibility" Value="Visible" />
                             <!-- Too small to read its word at this size, and a lamp never goes without one -->
                             <Setter TargetName="HeadLamp" Property="Visibility" Value="Collapsed" />
+                            <!-- The wind keeps its ring and its count; the word is too small to read here -->
+                            <Setter TargetName="WindWord" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

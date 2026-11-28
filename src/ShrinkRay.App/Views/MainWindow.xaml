@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:sr="urn:shrinkray-theme"
+        xmlns:mech="clr-namespace:ShrinkRay.Theme.Mechanics;assembly=ShrinkRay.Theme"
         xmlns:vm="clr-namespace:ShrinkRay.App.ViewModels"
         xmlns:ctl="clr-namespace:ShrinkRay.App.Controls"
         xmlns:views="clr-namespace:ShrinkRay.App.Views"
@@ -174,6 +175,7 @@
                                         FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Bold" FontSize="12" Tracking="0.1" Foreground="{DynamicResource SR.CardInkFaint}" />
                         <!-- A file replaced while you watch gets its saving stamped on the card -->
                         <sr:StampMark x:Name="Stamp" Grid.Column="4" IsPressing="{Binding IsStamping}" Visibility="Collapsed"
+                                      Delay="{x:Static mech:WindMath.RowStampAt}"
                                       HorizontalAlignment="Right" VerticalAlignment="Center">
                             <sr:TrackedText Text="{Binding StatusText}" FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Bold" FontSize="13"
                                             Tracking="0.1" Foreground="{DynamicResource SR.CardDoneInk}" />
@@ -298,6 +300,9 @@
                                     <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="{Binding SortText}"
                                             Command="{Binding ToggleSortCommand}" AutomationProperties.Name="{Binding SortName}"
                                             ToolTip="{Binding SortName}" />
+                                    <!-- Names the number column, which follows the sort -->
+                                    <sr:TrackedText DockPanel.Dock="Right" Style="{StaticResource SR.Silk}" FontSize="11" Text="{Binding ColumnHeading}"
+                                                    VerticalAlignment="Center" Margin="0,0,12,0" />
                                     <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Library" VerticalAlignment="Center"
                                                     HorizontalAlignment="Left" ToolTip="{Binding LibraryTooltip}" />
                                 </DockPanel>
@@ -379,12 +384,12 @@
                     <Grid Grid.Column="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" MinHeight="280" />
-                            <RowDefinition Height="14" />
-                            <RowDefinition Height="80" />
-                            <RowDefinition Height="14" />
+                            <RowDefinition Height="18" />
+                            <RowDefinition Height="96" />
+                            <RowDefinition Height="18" />
                             <RowDefinition Height="84" />
-                            <RowDefinition Height="14" />
-                            <RowDefinition Height="138" />
+                            <RowDefinition Height="18" />
+                            <RowDefinition Height="56" />
                         </Grid.RowDefinitions>
 
                         <ContentControl Style="{StaticResource SR.Plate}" Padding="12,12">
@@ -392,7 +397,7 @@
                                 <sr:TapeDeck Visibility="{Binding IsTapeLoaded, Converter={StaticResource Visible}}"
                                              SourcePack="{Binding SourcePack}" OutputPack="{Binding OutputPack}" IsSpinning="{Binding IsSpinning}"
                                              Title="{Binding LabelTitle}" Episode="{Binding LabelEpisode}" EpisodeTitle="{Binding LabelEpisodeTitle}"
-                                             HeadLamp="{Binding HeadLamp}"
+                                             HeadLamp="{Binding HeadLamp}" Wind="{Binding Wind}"
                                              SourceSecondsPerTurn="{Binding SourceSecondsPerTurn}" OutputSecondsPerTurn="{Binding OutputSecondsPerTurn}"
                                              SourceCaption="{Binding SourceCaption}" SourceDetail="{Binding SourceDetail}"
                                              OutputCaption="{Binding OutputCaption}" OutputDetail="{Binding OutputDetail}" />
@@ -425,19 +430,7 @@
                                                        AutomationProperties.Name="Episode progress" />
                                         </Border>
                                     </DockPanel>
-                                    <!-- Speed and tape position, small beside the percent -->
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <StackPanel>
-                                            <sr:SevenSegmentDisplay Text="{Binding FpsDigits}" DigitHeight="20" Spacing="2" Glow="True"
-                                                                    HorizontalAlignment="Right" AutomationProperties.Name="Frames per second" />
-                                            <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Frames / s" HorizontalAlignment="Right" Margin="0,3,0,0" />
-                                        </StackPanel>
-                                        <StackPanel Margin="18,0,0,0">
-                                            <sr:SevenSegmentDisplay Text="{Binding TapeTimeDigits}" DigitHeight="20" Spacing="2" Glow="True"
-                                                                    HorizontalAlignment="Right" AutomationProperties.Name="Tape time" />
-                                            <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Tape time" HorizontalAlignment="Right" Margin="0,3,0,0" />
-                                        </StackPanel>
-                                    </StackPanel>
+                                    <!-- Speed and tape position are on hover: the readout answers how far, nothing more -->
                                     <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <Rectangle Style="{StaticResource Spill}" />
                                         <StackPanel Orientation="Horizontal">
@@ -501,22 +494,31 @@
                                       NextCommand="{Binding SetupNextCommand}" SkipCommand="{Binding SkipTourCommand}"
                                       Visibility="{Binding IsTourEncode, Converter={StaticResource Visible}}" />
 
-                        <!-- Meters -->
-                        <Grid Grid.Row="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource SR.Bezel}" Padding="9" ToolTip="Output video bitrate, megabits per second">
-                                <sr:VuMeter Height="Auto" MinWidth="0" Caption="Mbps" Minimum="0" Maximum="8" MinLabel="0" MidLabel="4" MaxLabel="8"
-                                            Value="{Binding BitrateMbps}" AutomationProperties.Name="Output video bitrate, megabits per second" />
-                            </ContentControl>
-                            <ContentControl Grid.Column="2" Style="{StaticResource SR.Bezel}" Padding="9" ToolTip="NVENC encoder load, percent">
-                                <sr:VuMeter Height="Auto" MinWidth="0" Caption="Load" Minimum="0" Maximum="100" MinLabel="0" MidLabel="50" MaxLabel="100"
-                                            Value="{Binding EncoderLoad}" AutomationProperties.Name="NVENC encoder load, percent" />
-                            </ContentControl>
-                        </Grid>
+                        <!--
+                            Instruments: bitrate and encoder load as two bars on one strip. They show the encoder is
+                            working; the figures are on hover, since nothing on the deck acts on them.
+                        -->
+                        <ContentControl Grid.Row="6" Style="{StaticResource SR.Readout}" Padding="18,0" ToolTip="{Binding InstrumentsDetail}">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="28" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Bitrate" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Style="{StaticResource SR.LedSlot}" Padding="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <sr:LedBar Fraction="{Binding BitrateFraction}" Segments="20" Height="8" Gap="2" Glow="True"
+                                               AutomationProperties.Name="Output video bitrate" />
+                                </Border>
+                                <sr:TrackedText Grid.Column="3" Style="{StaticResource PlateLabel}" Text="NVENC load" VerticalAlignment="Center" />
+                                <Border Grid.Column="4" Style="{StaticResource SR.LedSlot}" Padding="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <sr:LedBar Fraction="{Binding LoadFraction}" Segments="20" Height="8" Gap="2" Glow="True"
+                                               AutomationProperties.Name="NVENC encoder load" />
+                                </Border>
+                            </Grid>
+                        </ContentControl>
                     </Grid>
 
                     <!-- Right: J-card -->
@@ -562,7 +564,7 @@
                                             </Grid.ColumnDefinitions>
                                             <sr:TrackedText Grid.Column="1" Text="Ep" Style="{StaticResource CardHead}" />
                                             <sr:TrackedText Grid.Column="2" Text="Title" Style="{StaticResource CardHead}" />
-                                            <sr:TrackedText Grid.Column="3" Text="GB" Style="{StaticResource CardHead}" HorizontalAlignment="Right" />
+                                            <sr:TrackedText Grid.Column="3" Text="Size GB" Style="{StaticResource CardHead}" HorizontalAlignment="Right" />
                                             <sr:TrackedText Grid.Column="4" Text="Status" Style="{StaticResource CardHead}" HorizontalAlignment="Right" />
                                         </Grid>
                                         <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource SR.JCardRule}" />
@@ -592,9 +594,9 @@
                 <ContentControl Grid.Row="4" Style="{StaticResource SR.Readout}" Padding="22,14">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1.2*" />
                             <ColumnDefinition Width="22" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="0.8*" />
                             <ColumnDefinition Width="22" />
                             <ColumnDefinition Width="1.35*" />
                         </Grid.ColumnDefinitions>
@@ -604,7 +606,7 @@
                                 <sr:TrackedText Style="{StaticResource SR.SilkOnPlate}" Text="Saved · this show" VerticalAlignment="Center" />
                                 <!-- Blinks for a few seconds each time a smaller file takes an original's place -->
                                 <sr:Lamp Style="{StaticResource PanelLamp}" Foreground="{DynamicResource SR.SilkLight}" Margin="18,0,0,0"
-                                         VerticalAlignment="Center" Content="BANKED" State="{Binding BankedLamp}" Blink="{Binding IsBanked}" />
+                                         VerticalAlignment="Center" Content="BANKED" State="{Binding BankedLamp}" Blink="{Binding IsBankedLit}" />
                             </StackPanel>
                             <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
                                 <Rectangle Style="{StaticResource Spill}" />
@@ -623,9 +625,9 @@
                             <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
                                 <Rectangle Style="{StaticResource Spill}" />
                                 <StackPanel Orientation="Horizontal">
-                                    <sr:SevenSegmentDisplay Text="{Binding LifetimeSavedDigits}" Roll="{Binding LifetimeSavedRoll}" DigitHeight="74"
-                                                            Spacing="5" Glow="True" AutomationProperties.Name="{Binding LifetimeSavedName}" />
-                                    <sr:TrackedText Style="{StaticResource SR.Wordmark}" FontSize="22" Tracking="0" Text="{Binding LifetimeSavedUnit}"
+                                    <sr:SevenSegmentDisplay Text="{Binding LifetimeSavedDigits}" Roll="{Binding LifetimeSavedRoll}" DigitHeight="40"
+                                                            Spacing="4" Glow="True" AutomationProperties.Name="{Binding LifetimeSavedName}" />
+                                    <sr:TrackedText Style="{StaticResource SR.Wordmark}" FontSize="15" Tracking="0" Text="{Binding LifetimeSavedUnit}"
                                                     Margin="14,0,0,6" VerticalAlignment="Bottom" Foreground="{DynamicResource SR.Phosphor}"
                                                     Effect="{DynamicResource SR.PhosphorTextGlow}" />
                                 </StackPanel>

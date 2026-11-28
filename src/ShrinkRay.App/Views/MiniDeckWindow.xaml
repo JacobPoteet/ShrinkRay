@@ -62,7 +62,8 @@
                     <sr:TapeDeck Density="Compact" Visibility="{Binding IsTapeLoaded, Converter={StaticResource Visible}}"
                                  SourcePack="{Binding SourcePack}" OutputPack="{Binding OutputPack}" IsSpinning="{Binding IsSpinning}"
                                  SourceSecondsPerTurn="{Binding SourceSecondsPerTurn}" OutputSecondsPerTurn="{Binding OutputSecondsPerTurn}"
-                                 Title="{Binding LabelTitle}" Episode="{Binding LabelEpisode}" HeadLamp="{Binding HeadLamp}" />
+                                 Title="{Binding LabelTitle}" Episode="{Binding LabelEpisode}" HeadLamp="{Binding HeadLamp}"
+                                 Wind="{Binding Wind}" />
                     <Border CornerRadius="10" Background="{DynamicResource SR.DeckWindow}" BorderBrush="Black" BorderThickness="2"
                             Visibility="{Binding IsTapeLoaded, Converter={StaticResource Hidden}}">
                         <sr:TrackedText Style="{StaticResource SR.Wordmark}" FontSize="13" Tracking="0.3" Text="No tape"

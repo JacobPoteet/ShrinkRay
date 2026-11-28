@@ -20,35 +20,36 @@ public enum TapeDeckDensity
 /// The cassette in its tape window: the label, two reels whose packs show how far the episode has
 /// run, the tape path past the guides and the encoder head, and the head's lamp. It draws in the
 /// 640 by 256 design space of <see cref="Mechanics.TapeDeckMath"/> and scales to fit its box,
-/// keeping its shape, so the main deck and the mini cassette share one drawing.
+/// keeping its shape, so the main deck and the mini cassette share one drawing. Setting
+/// <see cref="Wind"/> plays the shrink wind over the reels (TapeDeck.Wind.cs).
 /// </summary>
-public class TapeDeck : Control
+public partial class TapeDeck : Control
 {
     public static readonly DependencyProperty SourcePackProperty = DependencyProperty.Register(
-        nameof(SourcePack), typeof(double), typeof(TapeDeck), new PropertyMetadata(1.0));
+        nameof(SourcePack), typeof(double), typeof(TapeDeck), new PropertyMetadata(1.0, OnLiveChanged));
 
     public static readonly DependencyProperty OutputPackProperty = DependencyProperty.Register(
-        nameof(OutputPack), typeof(double), typeof(TapeDeck), new PropertyMetadata(0.0));
+        nameof(OutputPack), typeof(double), typeof(TapeDeck), new PropertyMetadata(0.0, OnLiveChanged));
 
     public static readonly DependencyProperty IsSpinningProperty = DependencyProperty.Register(
-        nameof(IsSpinning), typeof(bool), typeof(TapeDeck), new PropertyMetadata(false));
+        nameof(IsSpinning), typeof(bool), typeof(TapeDeck), new PropertyMetadata(false, OnLiveChanged));
 
     public static readonly DependencyProperty SourceSecondsPerTurnProperty = DependencyProperty.Register(
         nameof(SourceSecondsPerTurn), typeof(double), typeof(TapeDeck),
-        new PropertyMetadata(Mechanics.TapeDeckMath.SourceSecondsPerTurn));
+        new PropertyMetadata(Mechanics.TapeDeckMath.SourceSecondsPerTurn, OnLiveChanged));
 
     public static readonly DependencyProperty OutputSecondsPerTurnProperty = DependencyProperty.Register(
         nameof(OutputSecondsPerTurn), typeof(double), typeof(TapeDeck),
-        new PropertyMetadata(Mechanics.TapeDeckMath.OutputSecondsPerTurn));
+        new PropertyMetadata(Mechanics.TapeDeckMath.OutputSecondsPerTurn, OnLiveChanged));
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(TapeDeck), new PropertyMetadata(string.Empty));
 
     public static readonly DependencyProperty EpisodeProperty = DependencyProperty.Register(
-        nameof(Episode), typeof(string), typeof(TapeDeck), new PropertyMetadata(string.Empty));
+        nameof(Episode), typeof(string), typeof(TapeDeck), new PropertyMetadata(string.Empty, OnLiveChanged));
 
     public static readonly DependencyProperty EpisodeTitleProperty = DependencyProperty.Register(
-        nameof(EpisodeTitle), typeof(string), typeof(TapeDeck), new PropertyMetadata(string.Empty));
+        nameof(EpisodeTitle), typeof(string), typeof(TapeDeck), new PropertyMetadata(string.Empty, OnLiveChanged));
 
     public static readonly DependencyProperty HeadLampProperty = DependencyProperty.Register(
         nameof(HeadLamp), typeof(LampState), typeof(TapeDeck), new PropertyMetadata(LampState.Off));
