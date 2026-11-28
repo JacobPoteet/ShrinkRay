@@ -408,7 +408,8 @@ public class MainViewModelTests
         Assert.Equal("\u221264%", vm.Tracks[0].StatusText);
         Assert.Equal("0.36", vm.Tracks[0].SizeText);
         Assert.Equal("  2.6", vm.SavedDigits);
-        Assert.Equal("4.0 GB \u2192 1.4 GB \u00b7 3 OF 3 SHRUNK", vm.SizeCaption);
+        Assert.Equal("4.0 GB \u2192 1.4 GB, 3 of 3 shrunk", vm.SizeCaption);
+        Assert.Equal("1.4 GB", vm.SizeAfterText);
         Assert.Equal(0.36, vm.AfterFraction, 3);
         Assert.Equal(640_000_000, rig.Ledger.Get(DeckRig.Episode("Scrubs", 1, 1))!.SavedBytes);
     }
@@ -594,7 +595,10 @@ public class MainViewModelTests
         Assert.Equal(LampState.Red, vm.EncodeLamp);
         Assert.Equal("Encoding", vm.RunLamp.Label);
         Assert.Equal(TrackKind.Encoding, vm.Tracks[0].Kind);
-        Assert.Equal("39%", vm.Tracks[0].StatusText);
+
+        // The episode readout owns the percent and the header the step; the row says NOW.
+        Assert.Equal("NOW", vm.Tracks[0].StatusText);
+        Assert.Contains("encoding, 39 percent", vm.Tracks[0].AutomationName);
         Assert.Equal(LampState.Active, vm.Seasons[0].Lamp);
         Assert.False(vm.CanEditQuality);
 
@@ -728,7 +732,7 @@ public class MainViewModelTests
         var timing = ScriptedRunner.Timing;
         Assert.Equal("Encoding", vm.RunLamp.Label);
         Assert.Equal(ScriptedRunner.Percent(timing.Fraction(EpisodePhase.Encoding, 0.5)), vm.PercentDigits);
-        Assert.Equal("39%", vm.Tracks[0].StatusText);
+        Assert.Equal("NOW", vm.Tracks[0].StatusText);
         Assert.Contains("encoding 50%", vm.EpisodeDetail);
 
         rig.Runner.Report(EpisodePhase.Verifying);
@@ -745,8 +749,8 @@ public class MainViewModelTests
         Assert.Equal("Uploading", vm.RunLamp.Label);
         rig.Runner.Report(EpisodePhase.Swapping);
         Assert.Equal("Swapping", vm.RunLamp.Label);
-        Assert.Equal("99.9", vm.PercentDigits);
-        Assert.Equal("99%", vm.Tracks[0].StatusText);
+        Assert.Equal(" 99", vm.PercentDigits);
+        Assert.Contains("encoding, 99 percent", vm.Tracks[0].AutomationName);
 
         rig.Runner.Hold[first].SetResult();
         await vm.CurrentRun.WaitAsync(Timeout);
@@ -776,7 +780,9 @@ public class MainViewModelTests
         Assert.Equal(0, vm.OutputPack);
         Assert.Equal(1, vm.SourcePack);
         Assert.Equal(" 0:00", vm.TapeTimeDigits);
-        Assert.Equal("0.00", vm.Tracks[0].SizeText);
+
+        // The row keeps the original's size until the smaller file takes its place.
+        Assert.Equal("1.00", vm.Tracks[0].SizeText);
         Assert.EndsWith("0.00 GB so far", vm.OutputDetail);
 
         rig.Runner.Report(EpisodePhase.Copying, 1);
@@ -798,7 +804,7 @@ public class MainViewModelTests
         rig.Runner.Report(EpisodePhase.Uploading, 0.4);
         Note();
 
-        // Past the encode the reels stay wound and the row keeps the encoded size.
+        // Past the encode the reels stay wound and the row still shows the original's size.
         Assert.True(wound > 0);
         Assert.Equal(wound, vm.OutputPack);
         Assert.Equal(size, vm.Tracks[0].SizeText);
@@ -1241,7 +1247,8 @@ public class MainViewModelTests
         var rig = Library();
         var vm = await rig.StartedWith("Scrubs");
 
-        Assert.Equal("4.0 GB \u2192 ~1.4 GB \u00b7 0 OF 3 SHRUNK", vm.SizeCaption);
+        Assert.Equal("4.0 GB \u2192 ~1.4 GB, 0 of 3 shrunk", vm.SizeCaption);
+        Assert.Equal("~1.4 GB", vm.SizeAfterText);
         Assert.Equal(0.36, vm.AfterFraction, 3);
         Assert.Equal("  0.0", vm.SavedDigits);
     }

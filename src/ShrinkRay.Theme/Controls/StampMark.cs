@@ -17,6 +17,9 @@ public class StampMark : ContentControl
         nameof(IsPressing), typeof(bool), typeof(StampMark),
         new PropertyMetadata(false, (d, e) => ((StampMark)d).Press()));
 
+    public static readonly DependencyProperty DelayProperty = DependencyProperty.Register(
+        nameof(Delay), typeof(TimeSpan), typeof(StampMark), new PropertyMetadata(TimeSpan.Zero));
+
     private static readonly TimeSpan Fall = TimeSpan.FromMilliseconds(180);
 
     private ScaleTransform? _scale;
@@ -33,6 +36,13 @@ public class StampMark : ContentControl
     {
         get => (bool)GetValue(IsPressingProperty);
         set => SetValue(IsPressingProperty, value);
+    }
+
+    /// <summary>How long the stamp waits, unseen, before it comes down.</summary>
+    public TimeSpan Delay
+    {
+        get => (TimeSpan)GetValue(DelayProperty);
+        set => SetValue(DelayProperty, value);
     }
 
     public override void OnApplyTemplate()
@@ -60,10 +70,18 @@ public class StampMark : ContentControl
             return;
         }
 
-        // It drops fast and stops dead, as a stamp does when it meets the desk.
-        var drop = new DoubleAnimation(2.4, 1, Fall) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
+        // It waits out of sight, then drops fast and stops dead, as a stamp does when it meets the desk.
+        var delay = Delay < TimeSpan.Zero ? TimeSpan.Zero : Delay;
+        var drop = new DoubleAnimationUsingKeyFrames();
+        drop.KeyFrames.Add(new DiscreteDoubleKeyFrame(2.4, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        drop.KeyFrames.Add(new DiscreteDoubleKeyFrame(2.4, KeyTime.FromTimeSpan(delay)));
+        drop.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(delay + Fall), new QuadraticEase { EasingMode = EasingMode.EaseIn }));
+        var show = new DoubleAnimationUsingKeyFrames();
+        show.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        show.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(delay)));
+        show.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(delay + Fall)));
         _scale.BeginAnimation(ScaleTransform.ScaleXProperty, drop);
         _scale.BeginAnimation(ScaleTransform.ScaleYProperty, drop);
-        _mark.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Fall));
+        _mark.BeginAnimation(OpacityProperty, show);
     }
 }

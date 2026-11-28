@@ -1,8 +1,8 @@
 # Tasks GitView shows for this repository (only `name` and `command` are read).
 # GitView guesses bare `dotnet build` and `dotnet test` from the solution, plus a
 # `run ShrinkRay.App` and `run ShrinkRay.Gallery` for each app project. The build and
-# test tasks below add `-c Release`, the configuration CI uses. The install tasks have
-# no guess.
+# test tasks below add `-c Release`, the configuration CI uses. The install and demo
+# tasks have no guess.
 
 [[task]]
 name = "build"
@@ -19,3 +19,9 @@ command = "powershell -ExecutionPolicy Bypass -File tools/install-local.ps1"
 [[task]]
 name = "install and launch"
 command = "powershell -ExecutionPolicy Bypass -File tools/install-local.ps1 -Launch"
+
+# The deck on a made-up library, for recording: encodes are played, nothing is encoded or
+# written, and it runs beside a real copy. Add --phosphor Green or --chassis Graphite after --demo.
+[[task]]
+name = "demo"
+command = "dotnet run --project src/ShrinkRay.App -c Release -- --demo"

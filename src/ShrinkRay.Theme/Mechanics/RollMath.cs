@@ -5,14 +5,19 @@ namespace ShrinkRay.Theme.Mechanics;
 /// <summary>
 /// Asks a readout to count up to what it shows now, starting at <paramref name="From"/>.
 /// <paramref name="Serial"/> tells one request from the last when both start at the same number.
+/// The counter holds <paramref name="From"/> for <paramref name="Delay"/> before it starts, so a
+/// payoff can play in order rather than all at once.
 /// </summary>
-public sealed record CounterRoll(string From, int Serial);
+public sealed record CounterRoll(string From, int Serial, TimeSpan Delay = default);
 
 /// <summary>The arithmetic of a counter ticking up to its new reading.</summary>
 public static class RollMath
 {
     /// <summary>How many clicks a roll takes. The steps keep it mechanical rather than smooth.</summary>
     public const int Steps = 24;
+
+    /// <summary>How long a roll takes once it starts.</summary>
+    public static readonly TimeSpan Time = TimeSpan.FromSeconds(1.6);
 
     /// <summary>
     /// What the counter reads part way from <paramref name="from"/> to <paramref name="to"/>, in the

@@ -138,6 +138,13 @@ internal sealed class DeckRig
         return new MainViewModel(services, Settings, preferences ?? new DeckPreferences(), @"C:\Default\Scratch");
     }
 
+    /// <summary>Lets the cassette's wind finish, so the deck shows the episode that runs after a replace.</summary>
+    public void AfterTheWind(MainViewModel vm)
+    {
+        Now += ShrinkRay.Theme.Mechanics.WindMath.End;
+        vm.Tick();
+    }
+
     /// <summary>Starts the deck and loads <paramref name="show"/>.</summary>
     public async Task<MainViewModel> StartedWith(string show)
     {
@@ -271,9 +278,9 @@ internal sealed class ScriptedRunner(DeckRig rig) : IEpisodeRunner
     public static EpisodeEstimate Timing { get; } = EpisodeEstimate.For(
         33_000, DeckRig.Gigabyte, (long)(DeckRig.Gigabyte * SizeEstimate.RatioFor(28)), new PhaseRates());
 
-    /// <summary>The percent readout for a fraction of the whole episode.</summary>
+    /// <summary>The percent readout for a fraction of the whole episode: whole percents, never 100 while it runs.</summary>
     public static string Percent(double fraction) =>
-        Math.Min(99.9, fraction * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).PadLeft(4);
+        Math.Min(99, Math.Floor(fraction * 100)).ToString("0", System.Globalization.CultureInfo.InvariantCulture).PadLeft(3);
 
     public ConcurrentQueue<string> Ran { get; } = new();
 

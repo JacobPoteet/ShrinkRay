@@ -76,6 +76,9 @@ public sealed partial class MainViewModel : ObservableObject
     private EpisodePhase _phase;
 
     private TrackViewModel? _banked;
+    private DateTime _bankedFrom;
+    private DateTime _holdUntil;
+    private bool _holding;
     private DateTime _bankedUntil;
     private int _bankedCount;
 
@@ -432,8 +435,21 @@ public sealed partial class MainViewModel : ObservableObject
         ? Math.Min(999, Math.Round(f)).ToString("0", CultureInfo.InvariantCulture).PadLeft(3)
         : "  0";
 
-    /// <summary>The whole episode: copy, encode, check and upload as one count.</summary>
-    public string PercentDigits => Math.Min(99.9, _overall * 100).ToString("0.0", CultureInfo.InvariantCulture).PadLeft(4);
+    /// <summary>
+    /// The whole episode as one count in whole percents: copy, encode, check and upload. It reads 100
+    /// while the cassette plays the wind for the file just replaced, and is dark with no episode running.
+    /// </summary>
+    public string PercentDigits => _holding
+        ? "100"
+        : _current is null
+            ? "   "
+            : Math.Min(99, Math.Floor(_overall * 100)).ToString("0", CultureInfo.InvariantCulture).PadLeft(3);
+
+    /// <summary>
+    /// True while the deck holds on the file just replaced, for as long as the cassette's wind plays.
+    /// The engine has moved on; the readouts and the next row wait and then switch over together.
+    /// </summary>
+    public bool IsHoldingPayoff => _holding;
 
     /// <summary>The episode counter's tooltip: which episode and step, and the speed and tape time the counter left off.</summary>
     public string EpisodeDetail => _current is null
@@ -444,10 +460,12 @@ public sealed partial class MainViewModel : ObservableObject
         ? $"{Phase.ToLowerInvariant()} {Math.Floor(_step * 100)}%"
         : Phase.ToLowerInvariant();
 
-    public string EpisodeCounterName => $"Episode {PercentDigits.Trim()} percent";
+    public string EpisodeCounterName => _holding
+        ? "Episode done"
+        : _current is null ? "No episode running" : $"Episode {PercentDigits.Trim()} percent";
 
     /// <summary>The LED bar under the episode counter: the same 0 to 1 the percent reads.</summary>
-    public double EpisodeFraction => _overall;
+    public double EpisodeFraction => _holding ? 1 : _overall;
 
     /// <summary>The lamp on the tape path's encoder head, lit while NVENC is working.</summary>
     public LampState HeadLamp => IsSpinning && _phase == EpisodePhase.Encoding ? LampState.Active : LampState.Off;
@@ -463,6 +481,11 @@ public sealed partial class MainViewModel : ObservableObject
         : $"About {Format.Duration(TimeLeft).ToLowerInvariant()} left for {_tracks.Count(t => t.IsQueueable || t.Kind == TrackKind.Encoding)} episodes, copying and checking included, encoding at {Math.Round(SpeedFps)} frames per second"
             + (HasQueue ? $". Then {QueueCount} queued, about {Format.Duration(QueueTime).ToLowerInvariant()}" : "");
 
+    /// <summary>When the show should finish, by the clock, such as <c>DONE ~3:40 AM</c>. Only while encoding.</summary>
+    public string FinishText => !IsEncoding || ShowLeftMinutes <= 0
+        ? ""
+        : "Done ~" + (_s.Now() + TimeLeft).ToString("h:mm tt", CultureInfo.InvariantCulture);
+
     public string ShowLeftName => _loaded is null ? "Show time left, none" : $"Show time left, {Format.Duration(TimeLeft).ToLowerInvariant()}";
 
     // ---- Payoff ----
@@ -470,9 +493,18 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A file was replaced moments ago.</summary>
     public bool IsBanked => _banked is not null;
 
-    public LampState BankedLamp => IsBanked ? LampState.Ok : LampState.Off;
+    /// <summary>
+    /// The Banked lamp lights with the totals' roll, after the cassette's count and the row's stamp,
+    /// so the payoff reads in order rather than all at once.
+    /// </summary>
+    public bool IsBankedLit => IsBanked && _s.Now() >= _bankedFrom;
+
+    public LampState BankedLamp => IsBankedLit ? LampState.Ok : LampState.Off;
 
     /// <summary>Asks the show's saved counter to tick up from what it read before the last replace.</summary>
+    /// <summary>The cassette's shrink wind for the file just replaced. Each replace asks for a new one.</summary>
+    public TapeWind? Wind { get; private set; }
+
     public CounterRoll? SavedRoll { get; private set; }
 
     /// <summary>The same for the all-time counter.</summary>
@@ -501,6 +533,7 @@ public sealed partial class MainViewModel : ObservableObject
         get => _encoderLoad;
         private set => Set(ref _encoderLoad, value);
     }
+
 
     /// <summary>The Quality row's choices in the service panel, one per detent.</summary>
     public ObservableCollection<CqChipViewModel> CqChips { get; } = [];
@@ -642,8 +675,8 @@ public sealed partial class MainViewModel : ObservableObject
     public string SizeBeforeText => _loaded is null || _tracks.Count == 0 ? "" : Format.WholeGigabytes(_tracks.Sum(t => t.OriginalBytes)) + " GB";
 
     /// <summary>
-    /// The caption after the arrow, such as <c>~7.8 GB · 3 OF 12 SHRUNK</c>. The tilde marks the
-    /// size as an estimate while episodes remain.
+    /// The caption after the arrow, such as <c>~7.8 GB</c>. The tilde marks the size as an estimate
+    /// while episodes remain. How many are done is left to the track list's stamps.
     /// </summary>
     public string SizeAfterText
     {
@@ -656,13 +689,14 @@ public sealed partial class MainViewModel : ObservableObject
 
             var after = Format.WholeGigabytes(_tracks.Sum(After));
             var estimate = _tracks.Any(t => t.IsQueueable || t.Kind == TrackKind.Encoding) ? "~" : "";
-            var shrunk = _tracks.Count(t => t.Kind == TrackKind.Shrunk);
-            return $"{estimate}{after} GB · {shrunk} OF {_tracks.Count} SHRUNK";
+            return $"{estimate}{after} GB";
         }
     }
 
-    /// <summary>The whole caption, <c>22 GB → ~7.8 GB · 3 OF 12 SHRUNK</c>, for screen readers.</summary>
-    public string SizeCaption => SizeBeforeText.Length == 0 ? "" : $"{SizeBeforeText} → {SizeAfterText}";
+    /// <summary>The whole caption, <c>22 GB → ~7.8 GB, 3 of 12 shrunk</c>, for screen readers.</summary>
+    public string SizeCaption => SizeBeforeText.Length == 0
+        ? ""
+        : $"{SizeBeforeText} → {SizeAfterText}, {_tracks.Count(t => t.Kind == TrackKind.Shrunk)} of {_tracks.Count} shrunk";
 
     // ---- Settings panel ----
 
