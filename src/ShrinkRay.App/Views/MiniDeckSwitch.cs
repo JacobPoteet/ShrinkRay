@@ -37,7 +37,7 @@ public sealed class MiniDeckSwitch : IDisposable
     }
 
     private void OnDeckStateChanged(object? sender, EventArgs e) =>
-        _viewModel.IsMini = _deck.WindowState == WindowState.Minimized;
+        _viewModel.FollowDeck(_deck.WindowState == WindowState.Minimized);
 
     private void OnDeckClosed(object? sender, EventArgs e) => Dispose();
 

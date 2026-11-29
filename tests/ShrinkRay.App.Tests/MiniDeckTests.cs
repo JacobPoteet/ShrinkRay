@@ -48,6 +48,30 @@ public class MiniDeckTests
     }
 
     [Fact]
+    public async Task Minimizing_the_deck_leaves_the_mini_down()
+    {
+        var vm = await EmptyAsync(new DeckRig());
+
+        vm.FollowDeck(minimized: true);
+
+        Assert.False(vm.IsMini);
+    }
+
+    [Fact]
+    public async Task Restoring_the_deck_puts_the_mini_away()
+    {
+        var vm = await EmptyAsync(new DeckRig());
+        vm.ShowMiniCommand.Execute(null);
+
+        // The Mini key minimizes the deck itself, which must leave the mini up.
+        vm.FollowDeck(minimized: true);
+        Assert.True(vm.IsMini);
+
+        vm.FollowDeck(minimized: false);
+        Assert.False(vm.IsMini);
+    }
+
+    [Fact]
     public async Task Run_left_reads_dashes_with_nothing_loaded_or_queued()
     {
         var vm = await EmptyAsync(new DeckRig());
