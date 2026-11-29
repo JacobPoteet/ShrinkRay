@@ -7,7 +7,7 @@ using ShrinkRay.Theme.Mechanics;
 namespace ShrinkRay.App.ViewModels;
 
 /// <summary>
-/// The mini cassette: a small window that floats over the others while the deck is minimized.
+/// The mini cassette: a small window that floats over the others, opened by the deck's Mini key.
 /// It shows the tape, the run lamp, the episode percent and the time left on the whole run.
 /// </summary>
 public sealed partial class MainViewModel
@@ -16,11 +16,11 @@ public sealed partial class MainViewModel
     private RelayCommand? _showMiniCommand;
     private RelayCommand? _showDeckCommand;
 
-    /// <summary>The mini cassette is up and the deck is minimized. The window follows this, and sets it when minimized from outside.</summary>
+    /// <summary>The mini cassette is up and the deck is minimized. The window follows this.</summary>
     public bool IsMini
     {
         get => _isMini;
-        set => Set(ref _isMini, value);
+        private set => Set(ref _isMini, value);
     }
 
     /// <summary>The deck's Mini key.</summary>
@@ -28,6 +28,18 @@ public sealed partial class MainViewModel
 
     /// <summary>The mini cassette's Open key.</summary>
     public RelayCommand ShowDeckCommand => _showDeckCommand ??= new RelayCommand(() => IsMini = false);
+
+    /// <summary>
+    /// The deck window was minimized or restored. Restoring it by any route puts the mini away.
+    /// Minimizing it never brings the mini up.
+    /// </summary>
+    public void FollowDeck(bool minimized)
+    {
+        if (!minimized)
+        {
+            IsMini = false;
+        }
+    }
 
     /// <summary>Where the mini cassette was left, in screen units. Null until it has been moved.</summary>
     public (double Left, double Top)? MiniPosition =>
