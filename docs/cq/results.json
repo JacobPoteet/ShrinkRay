@@ -1,5 +1,21 @@
 [
   {
+    "id": "taskmaster",
+    "name": "Taskmaster S18E04",
+    "label": "Taskmaster",
+    "kind": "Studio show, 5 Mbps",
+    "why": "A lean source already. It shows how much is left to save when the broadcaster squeezed first.",
+    "start": 900,
+    "srcMB": 111.4,
+    "shots": [45, 120],
+    "zoom": { "shot": 45, "x": 0.27, "y": 0.16 },
+    "encodes": [
+      { "cq": 22, "mb": 95.9, "pct": 13.9, "fps": 164.6, "secs": 29.5, "vmafMean": 97.52, "vmafMin": 91.43, "vmafHarm": 97.50 },
+      { "cq": 25, "mb": 64.7, "pct": 41.9, "fps": 165.3, "secs": 29.5, "vmafMean": 96.74, "vmafMin": 89.88, "vmafHarm": 96.70 },
+      { "cq": 28, "mb": 44.6, "pct": 59.9, "fps": 165.6, "secs": 29.7, "vmafMean": 95.43, "vmafMin": 85.57, "vmafHarm": 95.38 }
+    ]
+  },
+  {
     "id": "curb",
     "name": "Curb Your Enthusiasm S04E01",
     "label": "Curb Your Enthusiasm",
@@ -45,22 +61,6 @@
       { "cq": 22, "mb": 179.2, "pct": 19.4, "fps": 163.1, "secs": 30, "vmafMean": 98.70, "vmafMin": 89.91, "vmafHarm": 98.68 },
       { "cq": 25, "mb": 122.8, "pct": 44.8, "fps": 164.2, "secs": 29.8, "vmafMean": 98.07, "vmafMin": 90.36, "vmafHarm": 98.02 },
       { "cq": 28, "mb": 85.8, "pct": 61.4, "fps": 164.6, "secs": 29.8, "vmafMean": 96.86, "vmafMin": 85.16, "vmafHarm": 96.78 }
-    ]
-  },
-  {
-    "id": "taskmaster",
-    "name": "Taskmaster S18E04",
-    "label": "Taskmaster",
-    "kind": "Studio show, 5 Mbps",
-    "why": "A lean source already. It shows how much is left to save when the broadcaster squeezed first.",
-    "start": 900,
-    "srcMB": 111.4,
-    "shots": [45, 120],
-    "zoom": { "shot": 45, "x": 0.27, "y": 0.16 },
-    "encodes": [
-      { "cq": 22, "mb": 95.9, "pct": 13.9, "fps": 164.6, "secs": 29.5, "vmafMean": 97.52, "vmafMin": 91.43, "vmafHarm": 97.50 },
-      { "cq": 25, "mb": 64.7, "pct": 41.9, "fps": 165.3, "secs": 29.5, "vmafMean": 96.74, "vmafMin": 89.88, "vmafHarm": 96.70 },
-      { "cq": 28, "mb": 44.6, "pct": 59.9, "fps": 165.6, "secs": 29.7, "vmafMean": 95.43, "vmafMin": 85.57, "vmafHarm": 95.38 }
     ]
   }
 ]
