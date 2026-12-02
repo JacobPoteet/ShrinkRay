@@ -340,7 +340,7 @@ public sealed partial class MainViewModel
         _settings.FilmLibraryRoot = root.EndsWith(':') ? root + "\\" : root;
         Save();
         LearnSizes();
-        Raise(nameof(FilmLibraryRoot), nameof(HasFilmLibrary), nameof(FilmLibraryText));
+        Raise(nameof(FilmLibraryRoot), nameof(HasFilmLibrary), nameof(FilmLibraryText), nameof(CqDefaultsText));
         ClearFilmLibraryCommand.Refresh();
         SetLibraryMode(_settings.HasFilmLibrary ? LibraryKind.Film : LibraryKind.Tv);
         _ = ScanLibraryAsync(_loaded?.Key);

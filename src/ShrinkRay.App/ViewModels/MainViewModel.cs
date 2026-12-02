@@ -627,6 +627,14 @@ public sealed partial class MainViewModel : ObservableObject
         ? $"{show.Name} · {EstimateText}"
         : "Pick a show to set its quality";
 
+    /// <summary>
+    /// The CQ each library starts at, under the Quality chips, so the film default shows beside the
+    /// TV one. With no film library the REC chip says it all, and this is empty.
+    /// </summary>
+    public string CqDefaultsText => _settings.HasFilmLibrary
+        ? string.Create(CultureInfo.InvariantCulture, $"Defaults: TV {_settings.Cq} · Films {_settings.FilmCq}")
+        : "";
+
     // ---- J-card ----
 
     public ObservableCollection<SeasonChipViewModel> Seasons { get; } = [];

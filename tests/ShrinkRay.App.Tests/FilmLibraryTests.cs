@@ -104,6 +104,15 @@ public class FilmLibraryTests
         Assert.False(vm.ShowFilmsCommand.CanExecute(null));
         Assert.All(vm.Shows, r => Assert.Equal(LibraryKind.Tv, r.Kind));
         Assert.Equal("Not set", vm.FilmLibraryText);
+        Assert.Equal("", vm.CqDefaultsText);
+    }
+
+    [Fact]
+    public async Task The_service_panel_shows_both_default_qualities()
+    {
+        var vm = await StartedAsync(Library());
+
+        Assert.Equal("Defaults: TV 28 · Films 26", vm.CqDefaultsText);
     }
 
     [Fact]
