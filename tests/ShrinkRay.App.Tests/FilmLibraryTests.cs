@@ -206,6 +206,10 @@ public class FilmLibraryTests
         Assert.Equal("Film", vm.ProgressPlate);
         Assert.Equal("Skip this film", vm.SkipName);
         Assert.Equal("Close after this film", vm.CloseAfterLabel);
+        Assert.StartsWith("Film time left", vm.ShowLeftName);
+        Assert.EndsWith("for this film", vm.RunLeftDetail);
+        Assert.Equal("Gigabytes saved in this film", vm.SavedHereName);
+        Assert.StartsWith("1080p, ", vm.EpisodeDetail);
 
         vm.StopPrimaryCommand.Execute(null);
 
@@ -215,6 +219,35 @@ public class FilmLibraryTests
 
         rig.Runner.Hold[heat].SetResult();
         await vm.CurrentRun.WaitAsync(Timeout);
+    }
+
+    [Fact]
+    public async Task The_film_library_names_films_when_nothing_is_loaded()
+    {
+        var vm = await StartedAsync(Library(), new DeckPreferences { LibraryMode = LibraryKind.Film });
+
+        Assert.Equal("Find a film by name", vm.FindName);
+        Assert.Equal("Pick a film from the library", vm.EmptyDeckText);
+        Assert.Equal("Pick a film to set its quality", vm.CqCaption);
+
+        vm.IsTvMode = true;
+
+        Assert.Equal("Find a show by name", vm.FindName);
+        Assert.Equal("Pick a show from the library", vm.EmptyDeckText);
+    }
+
+    [Fact]
+    public async Task A_full_scratch_disk_names_the_film_file()
+    {
+        var rig = Library();
+        rig.FreeBytes = 1;
+        var vm = await StartedAsync(rig, new DeckPreferences { LastShow = "film:Heat (1995)" });
+
+        vm.EncodeCommand.Execute(null);
+        await vm.CurrentRun.WaitAsync(Timeout);
+
+        Assert.Empty(rig.Runner.Ran);
+        Assert.Contains("GB free and Heat (1995) needs about", vm.Notice);
     }
 
     [Fact]

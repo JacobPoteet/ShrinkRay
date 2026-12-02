@@ -80,10 +80,13 @@ public sealed partial class MainViewModel
         : "Run time left, none";
 
     public string RunLeftDetail => !HasRun
-        ? "Time left for the show and the queue"
+        ? $"Time left for the {TapeWord} and the queue"
         : HasQueue
-            ? $"About {Format.Duration(TimeSpan.FromMinutes(RunLeftMinutes)).ToLowerInvariant()} for this show and {QueueCount} queued"
-            : $"About {Format.Duration(TimeSpan.FromMinutes(RunLeftMinutes)).ToLowerInvariant()} for this show";
+            ? $"About {Format.Duration(TimeSpan.FromMinutes(RunLeftMinutes)).ToLowerInvariant()} for this {TapeWord} and {QueueCount} queued"
+            : $"About {Format.Duration(TimeSpan.FromMinutes(RunLeftMinutes)).ToLowerInvariant()} for this {TapeWord}";
+
+    /// <summary>What the tape holds: a show or a film.</summary>
+    private string TapeWord => (_loaded?.IsFilm ?? IsFilmMode) ? "film" : "show";
 
     /// <summary>The reels' turn times. They follow the encoder's speed against this machine's usual speed.</summary>
     public double SourceSecondsPerTurn => ReelMath.SecondsPerTurn(TapeDeckMath.SourceSecondsPerTurn, ReelFps, _rates.EncodeFps);

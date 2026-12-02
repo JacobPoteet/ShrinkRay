@@ -480,7 +480,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The episode counter's tooltip: which episode and step, and the speed and tape time the counter left off.</summary>
     public string EpisodeDetail => _current is null
         ? $"Percent of the current {ItemWord}"
-        : $"{EpisodeDigits}, {StepText}, {FpsDigits.Trim()} frames per second, {TapeTimeDigits.Trim()} {TapeTotalText}";
+        : $"{(_loaded?.IsFilm == true ? _current.Code : EpisodeDigits)}, {StepText}, {FpsDigits.Trim()} frames per second, {TapeTimeDigits.Trim()} {TapeTotalText}";
 
     private string StepText => _phase is EpisodePhase.Copying or EpisodePhase.Encoding or EpisodePhase.Verifying or EpisodePhase.Uploading
         ? $"{Phase.ToLowerInvariant()} {Math.Floor(_step * 100)}%"
@@ -503,7 +503,7 @@ public sealed partial class MainViewModel : ObservableObject
     public string ShowLeftMinuteDigits => _loaded is null ? "--" : (ShowLeftMinutes % 60).ToString("00", CultureInfo.InvariantCulture);
 
     public string ShowLeftDetail => _loaded is null
-        ? "Time left for the whole show"
+        ? (IsFilmMode ? "Time left for the film" : "Time left for the whole show")
         : $"About {Format.Duration(TimeLeft).ToLowerInvariant()} left for {_tracks.Count(t => t.IsQueueable || t.Kind == TrackKind.Encoding)} {(_loaded.IsFilm ? "files" : "episodes")}, copying and checking included, encoding at {Math.Round(SpeedFps)} frames per second"
             + (HasQueue ? $". Then {QueueCount} queued, about {Format.Duration(QueueTime).ToLowerInvariant()}" : "");
 
@@ -512,7 +512,9 @@ public sealed partial class MainViewModel : ObservableObject
         ? ""
         : "Done ~" + (_s.Now() + TimeLeft).ToString("h:mm tt", CultureInfo.InvariantCulture);
 
-    public string ShowLeftName => _loaded is null ? "Show time left, none" : $"Show time left, {Format.Duration(TimeLeft).ToLowerInvariant()}";
+    public string ShowLeftName => _loaded is null
+        ? $"{(IsFilmMode ? "Film" : "Show")} time left, none"
+        : $"{(_loaded.IsFilm ? "Film" : "Show")} time left, {Format.Duration(TimeLeft).ToLowerInvariant()}";
 
     // ---- Payoff ----
 

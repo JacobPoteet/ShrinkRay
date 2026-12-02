@@ -206,7 +206,7 @@ public sealed partial class MainViewModel
 
     public string TourEncodeText => FirstRunFlow.IsFirstEpisodePending(_settings)
         ? "Press Encode. Your first run stops after one episode."
-        : "Press Encode to shrink the show in the deck.";
+        : $"Press Encode to shrink the {TapeWord} in the deck.";
 
     // ---- First episode ----
 

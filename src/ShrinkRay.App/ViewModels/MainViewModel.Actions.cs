@@ -564,7 +564,7 @@ public sealed partial class MainViewModel
         var trial = FirstRunFlow.IsFirstEpisodePending(_settings);
         if (tracks.Count == 0 && (trial || !queuedAfter))
         {
-            Notice = "Nothing left to encode in this show.";
+            Notice = _loaded?.IsFilm == true ? "Nothing left to encode in this film." : "Nothing left to encode in this show.";
             RefreshTransport();
             return;
         }
@@ -1266,7 +1266,7 @@ public sealed partial class MainViewModel
         }
         else
         {
-            RunLamp.Show(_loaded is null ? "No show" : "Ready", _loaded is null ? LampState.Off : LampState.Ok);
+            RunLamp.Show(_loaded is null ? (IsFilmMode ? "No film" : "No show") : "Ready", _loaded is null ? LampState.Off : LampState.Ok);
         }
 
         Raise(nameof(MiniLampState));

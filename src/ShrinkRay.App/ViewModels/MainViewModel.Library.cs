@@ -110,8 +110,17 @@ public sealed partial class MainViewModel
     /// <summary>The item running, as the cards name it: S01E04 for an episode, the film's name for a film.</summary>
     private string? CurrentName => _current is null ? null : _loaded?.IsFilm == true ? _current.Title : _current.Code;
 
+    public string SavedHereName => _loaded?.IsFilm == true ? "Gigabytes saved in this film" : "Gigabytes saved in this show";
+
+    /// <summary>The search box's name, for the library on show.</summary>
+    public string FindName => IsFilmMode ? "Find a film by name" : "Find a show by name";
+
+    /// <summary>The empty deck's prompt, for the library on show.</summary>
+    public string EmptyDeckText => IsFilmMode ? "Pick a film from the library" : "Pick a show from the library";
+
     private void RaiseItemWords() => Raise(nameof(ItemWord), nameof(ProgressPlate), nameof(SkipName), nameof(CloseAfterLabel),
-        nameof(CloseAfterName), nameof(ShowLeftLabel), nameof(SavedHereLabel), nameof(SizeWhenDoneLabel));
+        nameof(CloseAfterName), nameof(ShowLeftLabel), nameof(SavedHereLabel), nameof(SizeWhenDoneLabel), nameof(SavedHereName),
+        nameof(ShowLeftName), nameof(ShowLeftDetail), nameof(RunLeftDetail), nameof(TourEncodeText));
 
     /// <summary>The track list's name for screen readers.</summary>
     public string TracksName => IsFilmShown ? "Versions of this film" : "Episodes in this season";
@@ -167,9 +176,10 @@ public sealed partial class MainViewModel
         }
 
         Raise(nameof(LibraryMode), nameof(IsFilmMode), nameof(IsTvMode), nameof(LibraryHeading), nameof(LibraryListName),
-            nameof(LibraryTooltip));
+            nameof(LibraryTooltip), nameof(FindName), nameof(EmptyDeckText));
         Arrange();
         SyncQualityChips();
+        RefreshRunLamp();
     }
 
     /// <summary>Part of a show's name; the list holds only the shows that carry it.</summary>
