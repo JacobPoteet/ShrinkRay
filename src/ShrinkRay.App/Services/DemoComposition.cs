@@ -12,7 +12,7 @@ namespace ShrinkRay.App.Services;
 
 /// <summary>
 /// The deck wired for a demo (<c>--demo</c>): a made-up library of shows ripped from Blu-ray, held
-/// in memory under <see cref="Root"/>, and an episode runner that plays each step's progress on a
+/// in memory under <see cref="Root"/>, a shelf of films under <see cref="FilmRoot"/>, and an episode runner that plays each step's progress on a
 /// short clock and reports a replace. Nothing is read from or written to disk, no tool runs and no
 /// setting, preference, journal or ledger is saved, so it can run beside a real copy.
 /// </summary>
@@ -20,6 +20,9 @@ public static class DemoComposition
 {
     /// <summary>The demo library's root. No drive is touched, so the letter only has to look right.</summary>
     public const string Root = @"T:\TV";
+
+    /// <summary>The demo film library's root, in memory like the TV one.</summary>
+    public const string FilmRoot = @"T:\Films";
 
     public const string Scratch = @"C:\ShrinkRay\Scratch";
 
@@ -63,9 +66,30 @@ public static class DemoComposition
             2.4, 65, 0.43, DoneSeasons: 1),
     ];
 
+    /// <summary>
+    /// One film of the demo shelf: its folder, its versions as picture size and codec, and how long
+    /// it runs. A 4K HEVC version is listed but already small; the 1080p H.264 rips have work to do.
+    /// </summary>
+    internal sealed record DemoFilm(string Folder, (string Label, int Width, int Height, string Codec, bool Hdr, double Gigabytes)[] Versions, double Minutes, double Ratio)
+    {
+        public bool HasWorkLeft => Versions.Any(v => v.Codec == "h264");
+    }
+
+    internal static readonly DemoFilm[] Films =
+    [
+        new("Alien (1979)", [("2160p", 3840, 2160, "hevc", true, 58), ("1080p", 1920, 1080, "h264", false, 28)], 117, 0.34),
+        new("Blade Runner (1982)", [("1080p", 1920, 800, "h264", false, 31)], 117, 0.36),
+        new("Dune (2021)", [("2160p", 3840, 1600, "hevc", true, 61)], 155, 0.4),
+        new("Heat (1995)", [("1080p", 1920, 1080, "h264", false, 36)], 170, 0.33),
+        new("Master and Commander (2003)", [("1080p", 1920, 800, "h264", false, 33)], 138, 0.39),
+        new("The Matrix (1999)", [("2160p", 3840, 2160, "hevc", true, 52)], 136, 0.4),
+        new("Zodiac (2007)", [("1080p", 1920, 800, "h264", false, 27)], 157, 0.31),
+    ];
+
     public static ShrinkRaySettings Settings() => new()
     {
         LibraryRoot = Root,
+        FilmLibraryRoot = FilmRoot,
         ScratchFolder = Scratch,
         FirstRunCompleted = true,
     };
@@ -108,6 +132,18 @@ public static class DemoComposition
             }
         }
 
+        foreach (var film in Films)
+        {
+            foreach (var version in film.Versions)
+            {
+                var path = FilmPath(film.Folder, film.Versions.Length > 1 ? version.Label : null);
+                var size = (long)(version.Gigabytes * Gigabyte);
+                ratios[path] = film.Ratio;
+                disk.AddFile(path, size);
+                probe.Results[path] = Probe(path, film.Minutes * 60, version.Codec, version.Width, version.Height, version.Hdr);
+            }
+        }
+
         return new DeckServices
         {
             Disk = disk,
@@ -124,13 +160,17 @@ public static class DemoComposition
             FileSize = path => sizes.TryGetValue(path, out var size) ? size : disk.Stamp(path)?.Size,
             DirectoryExists = path => disk.DirectoryExists(path) || path.Length <= 3,
             FreeSpace = _ => 3_400 * Gigabyte,
-            IsNetworkPath = path => path.StartsWith(Root, StringComparison.OrdinalIgnoreCase),
+            IsNetworkPath = path => path.StartsWith(Root, StringComparison.OrdinalIgnoreCase) || path.StartsWith(FilmRoot, StringComparison.OrdinalIgnoreCase),
             Dispatch = dispatch,
         };
     }
 
     internal static string EpisodePath(string show, int season, int episode, string title) =>
         $@"{Root}\{show}\Season {season:00}\{show} - S{season:00}E{episode:00} - {Safe(title)}.mkv";
+
+    /// <param name="version">Set when the folder holds more than one version, as Plex names them.</param>
+    internal static string FilmPath(string film, string? version) =>
+        $@"{FilmRoot}\{film}\{film}{(version is null ? "" : " - " + version)}.mkv";
 
     private static string Safe(string title) => string.Concat(title.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c));
 
@@ -146,14 +186,14 @@ public static class DemoComposition
         return ((hash % 2001) / 1000.0) - 1;
     }
 
-    private static MediaInfo Probe(string path, double seconds, string codec) => new()
+    private static MediaInfo Probe(string path, double seconds, string codec, int width = 1920, int height = 1080, bool hdr = false) => new()
     {
         FileName = path,
         FormatName = "matroska,webm",
         DurationSeconds = seconds,
         Streams =
         [
-            new MediaStream { Index = 0, Type = StreamType.Video, CodecName = codec, Width = 1920, Height = 1080, FrameRate = 23.976, PixelFormat = "yuv420p" },
+            new MediaStream { Index = 0, Type = StreamType.Video, CodecName = codec, Width = width, Height = height, FrameRate = 23.976, PixelFormat = "yuv420p", ColorTransfer = hdr ? "smpte2084" : "bt709" },
             new MediaStream { Index = 1, Type = StreamType.Audio, CodecName = "dts", Profile = "DTS-HD MA", Channels = 6, Language = "eng" },
             new MediaStream { Index = 2, Type = StreamType.Audio, CodecName = "ac3", Channels = 6, Language = "eng" },
             new MediaStream { Index = 3, Type = StreamType.Subtitle, CodecName = "hdmv_pgs_subtitle", Language = "eng" },

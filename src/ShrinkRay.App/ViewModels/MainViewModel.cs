@@ -4,6 +4,7 @@ using ShrinkRay.App.Mvvm;
 using ShrinkRay.App.Services;
 using ShrinkRay.Core.Encode;
 using ShrinkRay.Core.Library;
+using ShrinkRay.Core.Media;
 using ShrinkRay.Core.Pipeline;
 using ShrinkRay.Core.Settings;
 using ShrinkRay.Core.Swap;
@@ -114,12 +115,14 @@ public sealed partial class MainViewModel : ObservableObject
         StopCommand = new RelayCommand(Stop);
         SkipCommand = new RelayCommand(Skip);
         BackToRunCommand = new RelayCommand(BackToRun);
-        ToggleQueueCommand = new RelayCommand(() => { if (ShownShow is { } show) { ToggleQueued(show.Name); } }, () => CanQueueShown);
+        ToggleQueueCommand = new RelayCommand(() => { if (ShownShow is { } show) { ToggleQueued(show.Key); } }, () => CanQueueShown);
         ChooseLibraryCommand = new RelayCommand(ChooseLibrary, () => !IsEncoding);
+        ChooseFilmLibraryCommand = new RelayCommand(ChooseFilmLibrary, () => !IsEncoding);
+        ClearFilmLibraryCommand = new RelayCommand(() => SetFilmLibraryRoot(""), () => !IsEncoding && _settings.HasFilmLibrary);
         ChooseScratchCommand = new RelayCommand(ChooseScratch, () => !IsEncoding);
         OpenSettingsCommand = new RelayCommand(() => IsSettingsOpen = true, () => !IsDeckHeld);
         CloseSettingsCommand = new RelayCommand(() => IsSettingsOpen = false);
-        RescanCommand = new RelayCommand(() => _ = ScanLibraryAsync(_loaded?.Name), () => !IsEncoding && !_isRecovering && !IsDeckHeld);
+        RescanCommand = new RelayCommand(() => _ = ScanLibraryAsync(_loaded?.Key), () => !IsEncoding && !_isRecovering && !IsDeckHeld);
         WindowStartEarlierCommand = new RelayCommand(() => StepWindow(start: true, -1), () => !IsEncoding);
         WindowStartLaterCommand = new RelayCommand(() => StepWindow(start: true, 1), () => !IsEncoding);
         WindowEndEarlierCommand = new RelayCommand(() => StepWindow(start: false, -1), () => !IsEncoding);
@@ -155,6 +158,11 @@ public sealed partial class MainViewModel : ObservableObject
     public RelayCommand BackToRunCommand { get; }
 
     public RelayCommand ChooseLibraryCommand { get; }
+
+    public RelayCommand ChooseFilmLibraryCommand { get; }
+
+    /// <summary>Forgets the film library. Its files stay as they are.</summary>
+    public RelayCommand ClearFilmLibraryCommand { get; }
 
     public RelayCommand ChooseScratchCommand { get; }
 
@@ -251,9 +259,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         get
         {
-            var shrunk = _hidden.Values.Count(h => h == HiddenReason.Shrunk);
-            var hevc = _hidden.Values.Count(h => h == HiddenReason.Hevc);
-            var other = _hidden.Values.Count(h => h == HiddenReason.Other);
+            var hidden = _hidden.Where(h => ShowScan.ParseKey(h.Key).Kind == LibraryMode).Select(h => h.Value).ToList();
+            var shrunk = hidden.Count(h => h == HiddenReason.Shrunk);
+            var hevc = hidden.Count(h => h == HiddenReason.Hevc);
+            var other = hidden.Count(h => h == HiddenReason.Other);
             var parts = new List<string>();
             if (shrunk > 0)
             {
@@ -272,8 +281,8 @@ public sealed partial class MainViewModel : ObservableObject
 
             var lines = new List<string>
             {
-                string.IsNullOrWhiteSpace(_settings.LibraryRoot) ? "No library chosen" : _settings.LibraryRoot,
-                $"{Shows.Count} to shrink",
+                string.IsNullOrWhiteSpace(ModeRoot) ? (IsFilmMode ? "No film library chosen" : "No library chosen") : ModeRoot,
+                $"{ModeRows} to shrink",
             };
             if (parts.Count > 0)
             {
@@ -300,14 +309,14 @@ public sealed partial class MainViewModel : ObservableObject
                 return _isScanning ? _scanStatus : "";
             }
 
-            if (string.IsNullOrWhiteSpace(_settings.LibraryRoot))
+            if (string.IsNullOrWhiteSpace(ModeRoot))
             {
-                return "NO LIBRARY. OPEN SETUP";
+                return IsFilmMode ? "NO FILM LIBRARY" : "NO LIBRARY. OPEN SETUP";
             }
 
-            if (!_s.DirectoryExists(_settings.LibraryRoot))
+            if (!_s.DirectoryExists(ModeRoot))
             {
-                return "LIBRARY NOT FOUND";
+                return IsFilmMode ? "FILM LIBRARY NOT FOUND" : "LIBRARY NOT FOUND";
             }
 
             if (_isScanning)
@@ -315,12 +324,12 @@ public sealed partial class MainViewModel : ObservableObject
                 return _scanStatus;
             }
 
-            if (Shows.Count == 0)
+            if (ModeRows == 0)
             {
                 return "NOTHING LEFT TO SHRINK";
             }
 
-            return VisibleShows.Count == 0 ? "NO SHOW MATCHES" : "";
+            return VisibleShows.Count == 0 ? (IsFilmMode ? "NO FILM MATCHES" : "NO SHOW MATCHES") : "";
         }
     }
 
@@ -337,14 +346,17 @@ public sealed partial class MainViewModel : ObservableObject
     private string DetailFor(ShowRowViewModel row)
     {
         var s = row.Summary;
-        var cq = _settings.CqForShow(row.FolderName);
-        var ratio = RatioFor(row.FolderName, cq);
+        var cq = CqOf(row.Scan);
+        var ratio = RatioFor(row.Key, cq);
         var eta = TimeSpan.FromSeconds(EpisodeEstimate.For(s.QueueableFrames, s.QueueableBytes,
             _settings.ReplaceOriginals ? (long)(s.QueueableBytes * ratio) : 0, _rates).TotalSeconds);
-        var own = _sizes.EpisodesBehind(row.FolderName);
-        var basis = own == 0 ? "" : $", going by {own} of its episodes";
+        var own = _sizes.EpisodesBehind(row.Key);
+        var basis = own == 0 ? "" : row.Kind == LibraryKind.Film ? $", going by {own} of its files" : $", going by {own} of its episodes";
         var seasons = s.SeasonCount == 1 ? "1 season" : $"{s.SeasonCount} seasons";
-        return $"{seasons}, {s.EpisodeCount} episodes\n"
+        var first = row.Kind == LibraryKind.Film
+            ? (s.EpisodeCount == 1 ? "1 file" : $"{s.EpisodeCount} files") + (FilmSpecFor(row.Scan) is { Length: > 0 } spec ? ", " + spec : "")
+            : $"{seasons}, {s.EpisodeCount} episodes";
+        return $"{first}\n"
             + $"{s.CodecLabel}, {s.QueueableCount} to do, {Format.Duration(eta).ToLowerInvariant()}\n"
             + $"Saves about {Format.WholeGigabytes(s.ProjectedSavingsAt(ratio))} of {Format.WholeGigabytes(s.TotalBytes)} GB at CQ {cq}{basis}";
     }
@@ -365,7 +377,7 @@ public sealed partial class MainViewModel : ObservableObject
             var track = _current ?? NextQueued;
             if (track is null)
             {
-                return _loaded is null ? "" : "All episodes handled";
+                return _loaded is null ? "" : _loaded.IsFilm ? "All versions handled" : "All episodes handled";
             }
 
             return track.Code;
@@ -373,7 +385,21 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>The title beside the code. The label scrolls it when it is too long.</summary>
-    public string LabelEpisodeTitle => (_current ?? NextQueued)?.Title ?? "";
+    public string LabelEpisodeTitle
+    {
+        get
+        {
+            var title = (_current ?? NextQueued)?.Title ?? "";
+
+            // A film's version title repeats the film's name, so the label keeps only its edition or part.
+            if (_loaded is { IsFilm: true } film && title.StartsWith(film.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                title = title[film.Name.Length..].TrimStart(' ', '·');
+            }
+
+            return title;
+        }
+    }
 
     /// <summary>The codec under the source reel, such as <c>H.264</c>.</summary>
     public string SourceCaption
@@ -422,7 +448,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- Readouts ----
 
-    public string EpisodeDigits => _current is { } c && c.Record.Episode is not null ? c.Code : "------";
+    public string EpisodeDigits => _current is { } c && c.Record.Episode is not null && _loaded is { IsFilm: false } ? c.Code : "------";
 
     public string TapeTimeDigits => Format.TapeTime(_progress * (_current?.Record.DurationSeconds ?? 0)).PadLeft(5);
 
@@ -556,13 +582,14 @@ public sealed partial class MainViewModel : ObservableObject
             if (CanEditQuality && ShownShow is { } show)
             {
                 var cq = CqDetents[value];
-                if (cq == _settings.Cq)
+                var overrides = _settings.OverridesFor(show.Kind);
+                if (cq == _settings.DefaultCqFor(show.Kind))
                 {
-                    _settings.ShowCqOverrides.Remove(show.Name);
+                    overrides.Remove(show.Name);
                 }
                 else
                 {
-                    _settings.ShowCqOverrides[show.Name] = cq;
+                    overrides[show.Name] = cq;
                 }
 
                 Save();
@@ -588,12 +615,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// use. Choosing it clears the show's override. Out of the box that is
     /// <see cref="ShrinkRaySettings.DefaultCq"/>.
     /// </summary>
-    public int RecommendedCqIndex => NearestDetent(_settings.Cq);
+    public int RecommendedCqIndex => NearestDetent(_settings.DefaultCqFor(ShownShow?.Kind ?? LibraryMode));
 
     /// <summary>True when the show the Quality row sets has its own CQ rather than the default.</summary>
-    public bool HasCqOverride => ShownShow is { } show && _settings.ShowCqOverrides.ContainsKey(show.Name);
+    public bool HasCqOverride => ShownShow is { } show && _settings.OverridesFor(show.Kind).ContainsKey(show.Name);
 
-    public string EstimateText => $"Est −{Format.Percent(1 - RatioFor(ShownShow?.Name, Cq))} per ep";
+    public string EstimateText => $"Est −{Format.Percent(1 - RatioFor(ShownShow?.Key, Cq))} per {(ShownShow?.IsFilm == true ? "file" : "ep")}";
 
     /// <summary>The line under the Quality chips: which show they set, and what that saves.</summary>
     public string CqCaption => ShownShow is { } show
@@ -796,6 +823,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string LibraryRoot => _settings.LibraryRoot;
 
+    public string FilmLibraryRoot => _settings.FilmLibraryRoot;
+
+    /// <summary>True once a film library is set. Monitor A's TV and Film switch shows only then.</summary>
+    public bool HasFilmLibrary => _settings.HasFilmLibrary;
+
+    /// <summary>The service panel's film library line.</summary>
+    public string FilmLibraryText => _settings.HasFilmLibrary ? _settings.FilmLibraryRoot : "Not set";
+
     public string ScratchFolder => _settings.ScratchFolder;
 
     public Phosphor Phosphor => _prefs.Phosphor;
@@ -832,7 +867,7 @@ public sealed partial class MainViewModel : ObservableObject
         set => SetChassisIf(value, Chassis.Graphite);
     }
 
-    private double Ratio => RatioFor(_loaded?.Name, IsEncoding ? _runCq : Cq);
+    private double Ratio => RatioFor(_loaded?.Key, IsEncoding ? _runCq : Cq);
 
     private TrackViewModel? NextQueued => _tracks.FirstOrDefault(t => t.IsQueueable);
 

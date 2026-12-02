@@ -114,7 +114,10 @@ public static class Composition
         var s = WithResolvedTools(settings);
         var probe = new FfprobeMediaProbe(runner, s.FfprobePath);
         var check = new ProbeFinalFileCheck(fs, probe, new FfmpegDecodeChecker(runner, s.FfmpegPath), s);
-        var folders = string.IsNullOrWhiteSpace(s.LibraryRoot) || !Directory.Exists(s.LibraryRoot) ? [] : new[] { s.LibraryRoot };
+        // Both libraries, so a temp or backup file a crash left beside a film is found too.
+        var folders = new[] { s.LibraryRoot, s.FilmLibraryRoot }
+            .Where(f => !string.IsNullOrWhiteSpace(f) && Directory.Exists(f))
+            .ToArray();
         return Task.Run(
             async () =>
             {
