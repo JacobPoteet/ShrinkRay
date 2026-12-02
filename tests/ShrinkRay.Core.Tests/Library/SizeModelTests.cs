@@ -71,4 +71,20 @@ public class SizeModelTests
         Assert.Equal(0.1, model.RatioFor("Tiny", 28), 6);
         Assert.Equal(0.95, SizeModel.From(Show("Big", 0.9, 1), Root).RatioFor("Big", 20), 6);
     }
+
+    [Fact]
+    public void Films_learn_apart_from_tv()
+    {
+        const string films = @"X:\Films";
+        var filmEntries = Enumerable.Range(1, 5).Select(i => new LedgerEntry(
+            $@"{films}\Film {i} (2001)\Film {i} (2001).mkv", Original, (long)(Original * 0.18), 28, DateTimeOffset.UnixEpoch));
+        var model = SizeModel.From([.. Show("Sitcom", 0.72, 5), .. filmEntries], Root, films);
+
+        // Each library's own results set its fallback: films at half the curve, TV at twice it.
+        Assert.Equal(0.18, model.RatioFor("film:New Film (2020)", 28), 6);
+        Assert.Equal(0.72, model.RatioFor("New Show", 28), 6);
+        Assert.Equal(0.18, model.RatioFor("film:Film 1 (2001)", 28), 6);
+        Assert.Equal(1, model.EpisodesBehind("film:Film 1 (2001)"));
+        Assert.Equal(0, model.EpisodesBehind("Film 1 (2001)"));
+    }
 }
