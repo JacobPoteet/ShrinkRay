@@ -104,15 +104,31 @@ public class FilmLibraryTests
         Assert.False(vm.ShowFilmsCommand.CanExecute(null));
         Assert.All(vm.Shows, r => Assert.Equal(LibraryKind.Tv, r.Kind));
         Assert.Equal("Not set", vm.FilmLibraryText);
-        Assert.Equal("", vm.CqDefaultsText);
     }
 
     [Fact]
-    public async Task The_service_panel_shows_both_default_qualities()
+    public async Task The_quality_row_follows_the_switch_not_the_tape()
     {
-        var vm = await StartedAsync(Library());
+        var rig = Library();
+        rig.Settings.FilmCqOverrides["Heat (1995)"] = 22;
+        var vm = await StartedAsync(rig, new DeckPreferences { LastShow = "film:Heat (1995)" });
+        var detents = MainViewModel.CqDetents.ToList();
+        Assert.Equal(detents.IndexOf(26), vm.RecommendedCqIndex);
+        Assert.Equal(22, vm.Cq);
 
-        Assert.Equal("Defaults: TV 28 · Films 26", vm.CqDefaultsText);
+        vm.IsTvMode = true;
+
+        Assert.Equal("Heat (1995)", vm.LoadedName);
+        Assert.Equal(detents.IndexOf(28), vm.RecommendedCqIndex);
+        Assert.Equal(28, vm.Cq);
+        Assert.False(vm.CanEditQuality);
+        Assert.Equal("Pick a show to set its quality", vm.CqCaption);
+
+        vm.IsFilmMode = true;
+
+        Assert.Equal(22, vm.Cq);
+        Assert.True(vm.CanEditQuality);
+        Assert.StartsWith("Heat (1995)", vm.CqCaption);
     }
 
     [Fact]

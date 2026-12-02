@@ -734,10 +734,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Style="{StaticResource SR.Text.Caption}" Text="{Binding CqCaption}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Style="{StaticResource SR.Text.Caption}" Text="{Binding CqDefaultsText}" Margin="0,2,0,0"
-                                           Visibility="{Binding HasFilmLibrary, Converter={StaticResource Visible}}" />
-                            </StackPanel>
+                                <TextBlock Style="{StaticResource SR.Text.Caption}" Text="{Binding CqCaption}" TextTrimming="CharacterEllipsis" />                            </StackPanel>
 
                             <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Fonts" VerticalAlignment="Center" />
                             <ToggleButton Grid.Row="2" Grid.Column="1" Style="{StaticResource SR.ToggleSwitch}" Margin="0,6" HorizontalAlignment="Left"

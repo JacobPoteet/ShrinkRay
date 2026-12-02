@@ -151,6 +151,7 @@ public sealed partial class MainViewModel
         Raise(nameof(LibraryMode), nameof(IsFilmMode), nameof(IsTvMode), nameof(LibraryHeading), nameof(LibraryListName),
             nameof(LibraryTooltip));
         Arrange();
+        SyncQualityChips();
     }
 
     /// <summary>Part of a show's name; the list holds only the shows that carry it.</summary>

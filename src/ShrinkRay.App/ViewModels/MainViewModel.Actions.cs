@@ -340,7 +340,7 @@ public sealed partial class MainViewModel
         _settings.FilmLibraryRoot = root.EndsWith(':') ? root + "\\" : root;
         Save();
         LearnSizes();
-        Raise(nameof(FilmLibraryRoot), nameof(HasFilmLibrary), nameof(FilmLibraryText), nameof(CqDefaultsText));
+        Raise(nameof(FilmLibraryRoot), nameof(HasFilmLibrary), nameof(FilmLibraryText));
         ClearFilmLibraryCommand.Refresh();
         SetLibraryMode(_settings.HasFilmLibrary ? LibraryKind.Film : LibraryKind.Tv);
         _ = ScanLibraryAsync(_loaded?.Key);
@@ -500,8 +500,9 @@ public sealed partial class MainViewModel
     /// <summary>Sets the Quality row to the show it is about.</summary>
     private void SyncQualityChips()
     {
-        _cqIndex = NearestDetent(CqOf(ShownShow));
-        Raise(nameof(CqIndex), nameof(Cq), nameof(CqCaption), nameof(HasCqOverride), nameof(CanEditQuality), nameof(EstimateText));
+        _cqIndex = NearestDetent(CqOf(QualityShow));
+        Raise(nameof(CqIndex), nameof(Cq), nameof(CqCaption), nameof(HasCqOverride), nameof(CanEditQuality), nameof(EstimateText),
+            nameof(RecommendedCqIndex));
         RefreshCqChips();
     }
 

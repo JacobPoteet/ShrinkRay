@@ -579,7 +579,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             }
 
-            if (CanEditQuality && ShownShow is { } show)
+            if (CanEditQuality && QualityShow is { } show)
             {
                 var cq = CqDetents[value];
                 var overrides = _settings.OverridesFor(show.Kind);
@@ -608,32 +608,30 @@ public sealed partial class MainViewModel : ObservableObject
     /// The Quality row can change for a show in the deck while nothing runs, and during a run for
     /// another show being browsed. The show being encoded keeps the quality it started with.
     /// </summary>
-    public bool CanEditQuality => ShownShow is not null && (!IsEncoding || IsBrowsing);
+    public bool CanEditQuality => QualityShow is not null && (!IsEncoding || IsBrowsing);
 
     /// <summary>
-    /// The detent marked as recommended: the deck's default CQ, which shows without an override
-    /// use. Choosing it clears the show's override. Out of the box that is
-    /// <see cref="ShrinkRaySettings.DefaultCq"/>.
+    /// The show or film the Quality row sets: the one shown, while it belongs to the library on the
+    /// TV and Film switch. A film on the tape with TV picked leaves the row on the TV default.
     /// </summary>
-    public int RecommendedCqIndex => NearestDetent(_settings.DefaultCqFor(ShownShow?.Kind ?? LibraryMode));
+    private ShowScan? QualityShow => ShownShow is { } show && show.Kind == LibraryMode ? show : null;
+
+    /// <summary>
+    /// The detent marked as recommended: the default CQ of the library on the switch, which items
+    /// without an override use. Choosing it clears the item's override. Out of the box that is
+    /// 28 for TV and 26 for films.
+    /// </summary>
+    public int RecommendedCqIndex => NearestDetent(_settings.DefaultCqFor(LibraryMode));
 
     /// <summary>True when the show the Quality row sets has its own CQ rather than the default.</summary>
-    public bool HasCqOverride => ShownShow is { } show && _settings.OverridesFor(show.Kind).ContainsKey(show.Name);
+    public bool HasCqOverride => QualityShow is { } show && _settings.OverridesFor(show.Kind).ContainsKey(show.Name);
 
-    public string EstimateText => $"Est −{Format.Percent(1 - RatioFor(ShownShow?.Key, Cq))} per {(ShownShow?.IsFilm == true ? "file" : "ep")}";
+    public string EstimateText => $"Est −{Format.Percent(1 - RatioFor(QualityShow?.Key, Cq))} per {(IsFilmMode ? "file" : "ep")}";
 
     /// <summary>The line under the Quality chips: which show they set, and what that saves.</summary>
-    public string CqCaption => ShownShow is { } show
+    public string CqCaption => QualityShow is { } show
         ? $"{show.Name} · {EstimateText}"
-        : "Pick a show to set its quality";
-
-    /// <summary>
-    /// The CQ each library starts at, under the Quality chips, so the film default shows beside the
-    /// TV one. With no film library the REC chip says it all, and this is empty.
-    /// </summary>
-    public string CqDefaultsText => _settings.HasFilmLibrary
-        ? string.Create(CultureInfo.InvariantCulture, $"Defaults: TV {_settings.Cq} · Films {_settings.FilmCq}")
-        : "";
+        : IsFilmMode ? "Pick a film to set its quality" : "Pick a show to set its quality";
 
     // ---- J-card ----
 
@@ -872,7 +870,7 @@ public sealed partial class MainViewModel : ObservableObject
         set => SetChassisIf(value, Chassis.Graphite);
     }
 
-    private double Ratio => RatioFor(_loaded?.Key, IsEncoding ? _runCq : Cq);
+    private double Ratio => RatioFor(_loaded?.Key, IsEncoding ? _runCq : CqOf(_loaded));
 
     private TrackViewModel? NextQueued => _tracks.FirstOrDefault(t => t.IsQueueable);
 
