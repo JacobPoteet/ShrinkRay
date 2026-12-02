@@ -300,9 +300,24 @@
                                     <!-- Names the number column, which follows the sort -->
                                     <sr:TrackedText DockPanel.Dock="Right" Style="{StaticResource SR.Silk}" FontSize="11" Text="{Binding ColumnHeading}"
                                                     VerticalAlignment="Center" Margin="0,0,12,0" />
-                                    <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Library" VerticalAlignment="Center"
-                                                    HorizontalAlignment="Left" ToolTip="{Binding LibraryTooltip}" />
+                                    <!-- With a film library set, the heading becomes a TV and Film switch. The tape and the run stay as they are. -->
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <sr:TrackedText Style="{StaticResource SR.Silk}" Text="{Binding LibraryHeading}" VerticalAlignment="Center"
+                                                        ToolTip="{Binding LibraryTooltip}"
+                                                        Visibility="{Binding HasFilmLibrary, Converter={StaticResource Hidden}}" />
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding LibraryTooltip}"
+                                                    Visibility="{Binding HasFilmLibrary, Converter={StaticResource Visible}}">
+                                            <sr:SeasonChip GroupName="library" Style="{StaticResource OptionChip}" Content="TV" Height="28" MinWidth="44"
+                                                           IsChecked="{Binding IsTvMode}" AutomationProperties.Name="List the TV library" />
+                                            <sr:SeasonChip GroupName="library" Style="{StaticResource OptionChip}" Content="FILM" Height="28" MinWidth="56"
+                                                           IsChecked="{Binding IsFilmMode}" AutomationProperties.Name="List the film library" />
+                                        </StackPanel>
+                                    </StackPanel>
                                 </DockPanel>
+                                <!-- Queues every listed show or film behind what is queued already -->
+                                <Button DockPanel.Dock="Bottom" Style="{StaticResource TextKey}" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                        Content="{Binding QueueAllText}" Command="{Binding QueueAllCommand}"
+                                        AutomationProperties.Name="{Binding QueueAllText}" />
                                 <sr:CrtPanel CornerRadius="24" Padding="6,14,6,10" TubeShadow="50">
                                     <DockPanel>
                                         <!-- Type part of a name to narrow the list. Escape clears it. -->
@@ -338,7 +353,7 @@
 
                                         <ListBox x:Name="ShowList" Style="{StaticResource SR.CrtListBox}" ItemsSource="{Binding VisibleShows}"
                                                  PreviewMouseRightButtonDown="OnShowRightDown"
-                                                 SelectedItem="{Binding SelectedShow}" AutomationProperties.Name="Shows to shrink">
+                                                 SelectedItem="{Binding SelectedShow}" AutomationProperties.Name="{Binding LibraryListName}">
                                             <ListBox.ItemContainerStyle>
                                                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource SR.CrtListBoxItem}">
                                                     <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
@@ -456,7 +471,7 @@
                                 <DockPanel>
                                     <DockPanel DockPanel.Dock="Bottom" Margin="0,5,0,0">
                                         <sr:TrackedText DockPanel.Dock="Right" Style="{StaticResource PlateLabel}" Text="{Binding FinishText}" />
-                                        <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Show left" />
+                                        <sr:TrackedText Style="{StaticResource PlateLabel}" Text="{Binding ShowLeftLabel}" />
                                     </DockPanel>
                                     <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <Rectangle Style="{StaticResource Spill}" />
@@ -540,6 +555,10 @@
                                             Visibility="{Binding CanQueueShown, Converter={StaticResource Visible}}" />
                                     <sr:TrackedText Style="{StaticResource SR.Silk}" Text="{Binding TracksHeading}" VerticalAlignment="Center" />
                                 </DockPanel>
+                                <!-- A film has no seasons: its spec line sits where the chips would -->
+                                <sr:TrackedText DockPanel.Dock="Top" Style="{StaticResource SR.Silk}" FontSize="11" Text="{Binding FilmSpec}"
+                                                Margin="4,0,0,10" VerticalAlignment="Center"
+                                                Visibility="{Binding IsFilmShown, Converter={StaticResource Visible}}" />
                                 <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Seasons}" Margin="0,0,0,6" Focusable="False">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -564,7 +583,7 @@
                                                 <ColumnDefinition Width="58" />
                                                 <ColumnDefinition Width="80" />
                                             </Grid.ColumnDefinitions>
-                                            <sr:TrackedText Grid.Column="1" Text="Ep" Style="{StaticResource CardHead}" Margin="8,0,0,0" />
+                                            <sr:TrackedText Grid.Column="1" Text="{Binding TrackCodeHeading}" Style="{StaticResource CardHead}" Margin="8,0,0,0" />
                                             <sr:TrackedText Grid.Column="2" Text="Title" Style="{StaticResource CardHead}" />
                                             <sr:TrackedText Grid.Column="3" Text="Size GB" Style="{StaticResource CardHead}" HorizontalAlignment="Right" />
                                             <sr:TrackedText Grid.Column="4" Text="Status" Style="{StaticResource CardHead}" HorizontalAlignment="Right" />
@@ -572,7 +591,7 @@
                                         <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource SR.JCardRule}" />
                                         <ScrollViewer VerticalScrollBarVisibility="Hidden" Focusable="False" PanningMode="VerticalOnly">
                                             <ItemsControl ItemsSource="{Binding Tracks}" ItemTemplate="{StaticResource TrackRow}" Focusable="False"
-                                                          AutomationProperties.Name="Episodes in this season" />
+                                                          AutomationProperties.Name="{Binding TracksName}" />
                                         </ScrollViewer>
                                     </DockPanel>
                                 </Border>
@@ -605,7 +624,7 @@
 
                         <StackPanel VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
-                                <sr:TrackedText Style="{StaticResource SR.SilkOnPlate}" Text="Saved · this show" VerticalAlignment="Center" />
+                                <sr:TrackedText Style="{StaticResource SR.SilkOnPlate}" Text="{Binding SavedHereLabel}" VerticalAlignment="Center" />
                                 <!-- Blinks for a few seconds each time a smaller file takes an original's place -->
                                 <sr:Lamp Style="{StaticResource PanelLamp}" Foreground="{DynamicResource SR.SilkLight}" Margin="18,0,0,0"
                                          VerticalAlignment="Center" Content="BANKED" State="{Binding BankedLamp}" Blink="{Binding IsBankedLit}" />
@@ -638,7 +657,7 @@
 
                         <!-- One bar: the lit LEDs are what the show weighs after, the dark ones are what it gives back -->
                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                            <sr:TrackedText Style="{StaticResource SR.SilkOnPlate}" Text="Show size when done" Margin="0,0,0,8" />
+                            <sr:TrackedText Style="{StaticResource SR.SilkOnPlate}" Text="{Binding SizeWhenDoneLabel}" Margin="0,0,0,8" />
                             <Border Style="{StaticResource SR.LedSlot}">
                                 <sr:LedBar Fraction="{Binding AfterFraction}" Segments="40" Height="18" Glow="True"
                                            AutomationProperties.Name="{Binding SizeCaption}" />
@@ -682,6 +701,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -796,16 +816,28 @@
                                            Margin="0,0,10,0" Text="{Binding LibraryRoot}" ToolTip="{Binding LibraryRoot}" />
                             </DockPanel>
 
-                            <sr:TrackedText Grid.Row="9" Style="{StaticResource SR.Silk}" Text="Scratch" VerticalAlignment="Center" />
+                            <!-- The film library is optional. Once set, monitor A gets a TV and Film switch. -->
+                            <sr:TrackedText Grid.Row="9" Style="{StaticResource SR.Silk}" Text="Films" VerticalAlignment="Center" />
                             <DockPanel Grid.Row="9" Grid.Column="1" Margin="0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Choose" Command="{Binding ChooseFilmLibraryCommand}"
+                                        AutomationProperties.Name="Choose the film library folder" />
+                                <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Clear" Margin="0,0,10,0"
+                                        Command="{Binding ClearFilmLibraryCommand}" AutomationProperties.Name="Forget the film library"
+                                        Visibility="{Binding HasFilmLibrary, Converter={StaticResource Visible}}" />
+                                <TextBlock Style="{StaticResource SR.Text.Caption}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Margin="0,0,10,0" Text="{Binding FilmLibraryText}" ToolTip="{Binding FilmLibraryText}" />
+                            </DockPanel>
+
+                            <sr:TrackedText Grid.Row="10" Style="{StaticResource SR.Silk}" Text="Scratch" VerticalAlignment="Center" />
+                            <DockPanel Grid.Row="10" Grid.Column="1" Margin="0,8">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Choose" Command="{Binding ChooseScratchCommand}"
                                         AutomationProperties.Name="Choose the local scratch folder" />
                                 <TextBlock Style="{StaticResource SR.Text.Caption}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                            Margin="0,0,10,0" Text="{Binding ScratchFolder}" ToolTip="{Binding ScratchFolder}" />
                             </DockPanel>
 
-                            <sr:TrackedText Grid.Row="10" Style="{StaticResource SR.Silk}" Text="Setup" VerticalAlignment="Center" />
-                            <StackPanel Grid.Row="10" Grid.Column="1" Orientation="Horizontal" Margin="0,8">
+                            <sr:TrackedText Grid.Row="11" Style="{StaticResource SR.Silk}" Text="Setup" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="11" Grid.Column="1" Orientation="Horizontal" Margin="0,8">
                                 <Button Style="{StaticResource TextKey}" Content="Run setup again" Command="{Binding RunSetupAgainCommand}"
                                         AutomationProperties.Name="Run setup again" />
                                 <Button Style="{StaticResource TextKey}" Content="Show the tour" Margin="10,0,0,0" Command="{Binding ShowTourCommand}"
@@ -815,8 +847,8 @@
                             </StackPanel>
 
                             <!-- What the header lamp watches, one lamp per tool -->
-                            <sr:TrackedText Grid.Row="11" Style="{StaticResource SR.Silk}" Text="System" VerticalAlignment="Top" Margin="0,14,0,0" />
-                            <ItemsControl Grid.Row="11" Grid.Column="1" Margin="0,12,0,4" Focusable="False" ItemsSource="{Binding SystemLamps}"
+                            <sr:TrackedText Grid.Row="12" Style="{StaticResource SR.Silk}" Text="System" VerticalAlignment="Top" Margin="0,14,0,0" />
+                            <ItemsControl Grid.Row="12" Grid.Column="1" Margin="0,12,0,4" Focusable="False" ItemsSource="{Binding SystemLamps}"
                                           ItemTemplate="{StaticResource LampItem}" AutomationProperties.Name="System status">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
