@@ -1,0 +1,28 @@
+{
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "h264",
+            "profile": "High 10",
+            "codec_type": "video",
+            "width": 3840,
+            "height": 1600,
+            "pix_fmt": "yuv420p10le",
+            "color_transfer": "smpte2084"
+        },
+        {
+            "index": 1,
+            "codec_name": "truehd",
+            "codec_type": "audio",
+            "channels": 8,
+            "tags": { "language": "eng" }
+        }
+    ],
+    "format": {
+        "filename": "Example Film (1999).mkv",
+        "format_name": "matroska,webm",
+        "duration": "7920.000000",
+        "size": "40000000000",
+        "bit_rate": "40404040"
+    }
+}

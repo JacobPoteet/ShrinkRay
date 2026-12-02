@@ -115,4 +115,27 @@ public class EligibilityTests
 
         Assert.Equal(SkipReason.MultipleVideoStreams, result.Reason);
     }
+
+    [Fact]
+    public void Hdr_h264_is_left_alone()
+    {
+        var result = Eligibility.Evaluate(Fixtures.Probe("mkv_h264_hdr"));
+
+        Assert.False(result.IsEligible);
+        Assert.Equal(SkipReason.HdrVideo, result.Reason);
+        Assert.Equal(ContainerKind.Mkv, result.Container);
+    }
+
+    [Theory]
+    [InlineData("bt709", true)]
+    [InlineData(null, true)]
+    [InlineData("arib-std-b67", false)]
+    [InlineData("SMPTE2084", false)]
+    public void Only_an_hdr_transfer_skips_h264(string? transfer, bool eligible)
+    {
+        var info = MediaBuilder.Mkv().Video().Build();
+        info = info with { Streams = info.Streams.Select(s => s with { ColorTransfer = transfer }).ToList() };
+
+        Assert.Equal(eligible, Eligibility.Evaluate(info).IsEligible);
+    }
 }

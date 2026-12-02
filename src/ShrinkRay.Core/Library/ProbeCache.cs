@@ -10,7 +10,10 @@ public sealed record CachedProbe(
     bool IsEligible,
     string SkipMessage,
     double? DurationSeconds,
-    double? FrameRate);
+    double? FrameRate,
+    int? Width = null,
+    int? Height = null,
+    bool? IsHdr = null);
 
 /// <summary>
 /// Probe results keyed by path, valid while the file's size and last write time match. Thread

@@ -5,7 +5,7 @@ namespace ShrinkRay.Core.Library;
 /// <summary>
 /// Finds show folders under a library root, or takes the root as the one show when it is a
 /// show folder, and probes each episode, reusing cached probes for files whose size and last
-/// write time have not changed.
+/// write time have not changed. Lists and reads films the same way, one folder or loose file each.
 /// </summary>
 public sealed class LibraryScanner
 {
@@ -71,23 +71,72 @@ public sealed class LibraryScanner
             .ToList();
     }
 
+    /// <summary>
+    /// The films in a film library, by name: each folder under the root, and each video file
+    /// loose at the root.
+    /// </summary>
+    public IReadOnlyList<string> ListFilms(string filmRoot) =>
+        _disk.EnumerateDirectories(filmRoot)
+            .Where(d => !IsSkippedFolder(Path.GetFileName(d)))
+            .Concat(_disk.EnumerateFiles(filmRoot).Where(f => VideoExtensions.Contains(Path.GetExtension(f)) && !FilmName.IsExtra(f)))
+            .OrderBy(NameOf, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    /// <summary>Reads a show folder, or a film folder or loose film file.</summary>
+    public Task<ShowScan> ScanAsync(LibraryKind kind, string location, CancellationToken cancellationToken) =>
+        kind == LibraryKind.Film ? ScanFilmAsync(location, cancellationToken) : ScanShowAsync(location, cancellationToken);
+
     public async Task<ShowScan> ScanShowAsync(string showFolder, CancellationToken cancellationToken)
     {
         var files = new List<string>();
         Collect(showFolder, 0, files);
-
-        var records = new EpisodeRecord?[files.Count];
-        var options = new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = cancellationToken };
-        await Parallel.ForEachAsync(Enumerable.Range(0, files.Count), options, async (i, token) =>
-            records[i] = await ReadAsync(files[i], token).ConfigureAwait(false)).ConfigureAwait(false);
+        var records = await ReadAllAsync(files, LibraryKind.Tv, cancellationToken).ConfigureAwait(false);
 
         var episodes = records
-            .OfType<EpisodeRecord>()
             .OrderBy(r => r.Season)
             .ThenBy(r => r.Episode ?? int.MaxValue)
             .ThenBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return new ShowScan(Path.GetFileName(showFolder.TrimEnd('\\', '/')), showFolder, episodes);
+        return new ShowScan(NameOf(showFolder), showFolder, episodes);
+    }
+
+    /// <summary>
+    /// Reads one film: every version and part in its folder, without trailers and other extras,
+    /// or just the file for a film loose at the library root.
+    /// </summary>
+    public async Task<ShowScan> ScanFilmAsync(string location, CancellationToken cancellationToken)
+    {
+        var files = new List<string>();
+        var loose = !_disk.DirectoryExists(location) && VideoExtensions.Contains(Path.GetExtension(location));
+        if (loose)
+        {
+            files.Add(location);
+        }
+        else
+        {
+            Collect(location, 0, files);
+            files.RemoveAll(FilmName.IsExtra);
+        }
+
+        var records = await ReadAllAsync(files, LibraryKind.Film, cancellationToken).ConfigureAwait(false);
+        var versions = records
+            .OrderBy(r => r.Episode ?? 0)
+            .ThenByDescending(r => r.Width ?? 0)
+            .ThenBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var name = loose ? Path.GetFileNameWithoutExtension(location) : NameOf(location);
+        return new ShowScan(name, location, versions, LibraryKind.Film);
+    }
+
+    private static string NameOf(string location) => Path.GetFileName(location.TrimEnd('\\', '/'));
+
+    private async Task<IReadOnlyList<EpisodeRecord>> ReadAllAsync(List<string> files, LibraryKind kind, CancellationToken cancellationToken)
+    {
+        var records = new EpisodeRecord?[files.Count];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = cancellationToken };
+        await Parallel.ForEachAsync(Enumerable.Range(0, files.Count), options, async (i, token) =>
+            records[i] = await ReadAsync(files[i], kind, token).ConfigureAwait(false)).ConfigureAwait(false);
+        return records.OfType<EpisodeRecord>().ToList();
     }
 
     private void Collect(string folder, int depth, List<string> files)
@@ -107,14 +156,13 @@ public sealed class LibraryScanner
         }
     }
 
-    private async Task<EpisodeRecord?> ReadAsync(string path, CancellationToken cancellationToken)
+    private async Task<EpisodeRecord?> ReadAsync(string path, LibraryKind kind, CancellationToken cancellationToken)
     {
         if (_disk.Stamp(path) is not { } stamp)
         {
             return null;
         }
 
-        var name = EpisodeName.Parse(path);
         var probe = _cache.Get(path, stamp);
         if (probe is null)
         {
@@ -134,20 +182,44 @@ public sealed class LibraryScanner
             }
         }
 
-        var code = name.Code.Length > 0 ? name.Code : Path.GetFileNameWithoutExtension(path);
+        int season;
+        int? episode;
+        string code, title;
+        if (kind == LibraryKind.Film)
+        {
+            // A film's row is its version: the picture size, then the title with edition and part.
+            var film = FilmName.Parse(path);
+            season = 0;
+            episode = film.Part;
+            var resolution = FilmName.Resolution(probe.Width, probe.Height);
+            code = resolution.Length > 0 ? resolution : Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
+            title = film.Display;
+        }
+        else
+        {
+            var name = EpisodeName.Parse(path);
+            season = name.Season ?? 0;
+            episode = name.Episode;
+            code = name.Code.Length > 0 ? name.Code : Path.GetFileNameWithoutExtension(path);
+            title = name.Title;
+        }
+
         return new EpisodeRecord(
             path,
-            name.Season ?? 0,
-            name.Episode,
+            season,
+            episode,
             code,
-            name.Title,
+            title,
             stamp.Size,
             probe.DurationSeconds,
             probe.FrameRate,
             probe.VideoCodec,
             probe.IsEligible,
             probe.SkipMessage,
-            stamp.LastWriteUtc);
+            stamp.LastWriteUtc,
+            probe.Width,
+            probe.Height,
+            probe.IsHdr);
     }
 
     private async Task<CachedProbe> ProbeAsync(string path, FileStamp stamp, CancellationToken cancellationToken)
@@ -162,6 +234,9 @@ public sealed class LibraryScanner
             eligibility.IsEligible,
             eligibility.IsEligible ? "" : eligibility.Message,
             info.DurationSeconds,
-            video?.FrameRate);
+            video?.FrameRate,
+            video?.Width,
+            video?.Height,
+            video is null ? null : video.IsHdr);
     }
 }
