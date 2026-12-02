@@ -1,9 +1,14 @@
+using ShrinkRay.Core.Media;
+
 namespace ShrinkRay.Core.Settings;
 
 /// <summary>User settings, stored as JSON by <see cref="SettingsStore"/>.</summary>
 public sealed class ShrinkRaySettings
 {
     public const int DefaultCq = 28;
+
+    /// <summary>Films start a step higher in quality than TV: 1080p rips with film grain show artifacts at 28.</summary>
+    public const int DefaultFilmCq = 26;
     public const double DefaultMinimumSavings = 0.15;
     public const string DefaultHandBrakeCliPath = "HandBrakeCLI.exe";
     public const string DefaultFfprobePath = "ffprobe.exe";
@@ -20,6 +25,9 @@ public sealed class ShrinkRaySettings
     /// <summary>The TV library folder. Empty until the user picks one.</summary>
     public string LibraryRoot { get; set; } = "";
 
+    /// <summary>The film library folder, with one folder (or loose file) per film. Empty when the user has none.</summary>
+    public string FilmLibraryRoot { get; set; } = "";
+
     /// <summary>A local folder for copies, encodes and checks. Empty until the user picks one.</summary>
     public string ScratchFolder { get; set; } = "";
 
@@ -31,6 +39,12 @@ public sealed class ShrinkRaySettings
     /// A show listed here encodes at its own CQ instead of <see cref="Cq"/>.
     /// </summary>
     public Dictionary<string, int> ShowCqOverrides { get; set; } = NewOverrides();
+
+    /// <summary>NVENC constant quality for every film without an override.</summary>
+    public int FilmCq { get; set; } = DefaultFilmCq;
+
+    /// <summary>Per-film CQ, keyed by the film's folder name (such as <c>Example Film (1999)</c>), ignoring case.</summary>
+    public Dictionary<string, int> FilmCqOverrides { get; set; } = NewOverrides();
 
     /// <summary>The fraction of the original size an encode must save to replace it.</summary>
     public double MinimumSavings { get; set; } = DefaultMinimumSavings;
@@ -58,17 +72,40 @@ public sealed class ShrinkRaySettings
     {
         var copy = (ShrinkRaySettings)MemberwiseClone();
         copy.ShowCqOverrides = NewOverrides(ShowCqOverrides);
+        copy.FilmCqOverrides = NewOverrides(FilmCqOverrides);
         return copy;
+    }
+
+    /// <summary>True once a film library is set.</summary>
+    public bool HasFilmLibrary => !string.IsNullOrWhiteSpace(FilmLibraryRoot);
+
+    /// <summary>The library folder of one kind.</summary>
+    public string RootFor(LibraryKind kind) => kind == LibraryKind.Film ? FilmLibraryRoot : LibraryRoot;
+
+    /// <summary>The per-item overrides of one kind: shows' or films'.</summary>
+    public Dictionary<string, int> OverridesFor(LibraryKind kind) => kind == LibraryKind.Film ? FilmCqOverrides : ShowCqOverrides;
+
+    /// <summary>The default CQ of one kind.</summary>
+    public int DefaultCqFor(LibraryKind kind) => kind == LibraryKind.Film ? FilmCq : Cq;
+
+    /// <summary>The CQ for a show or film: its override when one exists, otherwise its library's default.</summary>
+    public int CqFor(LibraryKind kind, string? name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && OverridesFor(kind) is { } overrides
+        && overrides.TryGetValue(name.Trim(), out var cq)
+            ? cq
+            : DefaultCqFor(kind);
+
+    /// <summary>The CQ for a file, from the library it sits in and the show or film it belongs to.</summary>
+    public int CqForPath(string path)
+    {
+        var place = LibraryPlace.Locate(path, LibraryRoot, FilmLibraryRoot);
+        return CqFor(place.Kind, place.Name);
     }
 
     /// <summary>The CQ for a show: its override when one exists, otherwise <see cref="Cq"/>.</summary>
     /// <param name="showFolderName">The show's folder name, or null when unknown.</param>
-    public int CqForShow(string? showFolderName) =>
-        !string.IsNullOrWhiteSpace(showFolderName)
-        && ShowCqOverrides is not null
-        && ShowCqOverrides.TryGetValue(showFolderName.Trim(), out var cq)
-            ? cq
-            : Cq;
+    public int CqForShow(string? showFolderName) => CqFor(LibraryKind.Tv, showFolderName);
 
     /// <summary>An override map that ignores case in show names.</summary>
     public static Dictionary<string, int> NewOverrides(IEnumerable<KeyValuePair<string, int>>? entries = null)

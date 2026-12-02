@@ -687,4 +687,17 @@ public class EpisodePipelineTests
             return Task.FromResult(Clean);
         }
     }
+
+    [Fact]
+    public async Task A_file_in_the_film_library_encodes_at_the_film_cq()
+    {
+        var rig = new Rig(Source(), Output());
+        rig.Settings.FilmLibraryRoot = @"X:\TV";
+        rig.Settings.ShowCqOverrides["Example Show"] = 20;
+
+        await rig.RunAsync();
+
+        var args = Assert.Single(rig.Encoder.Plans).Arguments.ToList();
+        Assert.Equal("26", args[args.IndexOf("-q") + 1]);
+    }
 }

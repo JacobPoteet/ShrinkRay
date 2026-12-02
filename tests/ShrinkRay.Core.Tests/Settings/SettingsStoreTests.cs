@@ -257,4 +257,49 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal(inside, s.IsInsideEncodeWindow(TimeOnly.Parse(now)));
     }
+
+    [Fact]
+    public void Old_settings_have_no_film_library_and_the_film_defaults()
+    {
+        var s = SettingsStore.FromJson("""{ "libraryRoot": "X:\\TV", "cq": 27 }""");
+
+        Assert.Equal("", s.FilmLibraryRoot);
+        Assert.False(s.HasFilmLibrary);
+        Assert.Equal(ShrinkRaySettings.DefaultFilmCq, s.FilmCq);
+        Assert.Empty(s.FilmCqOverrides);
+        Assert.Equal(27, s.Cq);
+    }
+
+    [Fact]
+    public void The_film_library_and_its_quality_round_trip()
+    {
+        var settings = new ShrinkRaySettings { FilmLibraryRoot = @" X:\Films ", FilmCq = 24 };
+        settings.FilmCqOverrides["Example Film (1999)"] = 22;
+        settings.FilmCqOverrides["Bad Film"] = 70;
+
+        SettingsStore.Save(SettingsPath, settings);
+        var loaded = SettingsStore.Load(SettingsPath);
+
+        Assert.Equal(@"X:\Films", loaded.FilmLibraryRoot);
+        Assert.Equal(24, loaded.FilmCq);
+        Assert.Equal(["Example Film (1999)"], loaded.FilmCqOverrides.Keys);
+        Assert.Equal(22, loaded.CqFor(ShrinkRay.Core.Media.LibraryKind.Film, "EXAMPLE FILM (1999)"));
+        Assert.Equal(24, loaded.CqFor(ShrinkRay.Core.Media.LibraryKind.Film, "Other Film"));
+        Assert.Equal(28, loaded.CqForShow("Example Film (1999)"));
+    }
+
+    [Fact]
+    public void Out_of_range_film_cq_falls_back()
+    {
+        Assert.Equal(ShrinkRaySettings.DefaultFilmCq, SettingsStore.FromJson("""{ "filmCq": 0 }""").FilmCq);
+    }
+
+    [Fact]
+    public void Clone_copies_the_film_override_map()
+    {
+        var s = new ShrinkRaySettings();
+        s.Clone().FilmCqOverrides["Example Film (1999)"] = 25;
+
+        Assert.Empty(s.FilmCqOverrides);
+    }
 }

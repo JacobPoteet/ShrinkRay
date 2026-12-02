@@ -207,8 +207,7 @@ public sealed class EpisodePipeline : IEpisodeRunner
         source = await _probe.DetectClosedCaptionsAsync(localSource, source, ct);
 
         _journal.Record(sourcePath, SwapState.Encoded);
-        var show = ShowFolder.NameFor(sourcePath, _settings.LibraryRoot);
-        var plan = EncodePlanner.Build(source, localSource, encoded, _settings, show);
+        var plan = EncodePlanner.Build(source, localSource, encoded, _settings, _settings.CqForPath(sourcePath));
         progress?.Report(new EpisodeProgress(EpisodePhase.Encoding));
         var encodeProgress = progress is null ? null
             : new InlineProgress<EncodeProgress>(p => progress.Report(new EpisodeProgress(EpisodePhase.Encoding, p)));
