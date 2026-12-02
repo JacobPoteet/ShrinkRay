@@ -162,8 +162,11 @@
                         <Rectangle x:Name="Stripe" Fill="{DynamicResource SR.StripeQueued}" />
                         <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Code}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource SR.CardInk}" />
-                        <TextBlock Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                        <TextBlock x:Name="Title" Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Medium" FontSize="14" Foreground="{DynamicResource SR.CardInkSoft}" />
+                        <!-- A film lists a version or two, so a long film name scrolls rather than trims -->
+                        <sr:MarqueeText x:Name="TitleScroll" Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" Visibility="Collapsed"
+                                        FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Medium" FontSize="14" Foreground="{DynamicResource SR.CardInkSoft}" />
                         <TextBlock x:Name="Size" Grid.Column="3" Style="{StaticResource Pixel}" Text="{Binding SizeText}" HorizontalAlignment="Right"
                                    VerticalAlignment="Center" Foreground="{DynamicResource SR.CardInkSoft}" />
                         <sr:TrackedText x:Name="Status" Grid.Column="4" Text="{Binding StatusText}" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -203,6 +206,10 @@
                     <DataTrigger Binding="{Binding IsStamped}" Value="True">
                         <Setter TargetName="Status" Property="Visibility" Value="Hidden" />
                         <Setter TargetName="Stamp" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding DataContext.IsFilmShown, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                        <Setter TargetName="Title" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="TitleScroll" Property="Visibility" Value="Visible" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
@@ -372,9 +379,17 @@
                                                             <ColumnDefinition Width="50" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Text="{Binding Mark}" />
-                                                        <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock x:Name="Name" Grid.Column="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                        <!-- The row under the cursor scrolls a name too long for its column -->
+                                                        <sr:MarqueeText x:Name="NameScroll" Grid.Column="2" Text="{Binding Name}" Visibility="Collapsed" />
                                                         <TextBlock Grid.Column="4" Text="{Binding ColumnText}" HorizontalAlignment="Right" />
                                                     </Grid>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                            <Setter TargetName="Name" Property="Visibility" Value="Collapsed" />
+                                                            <Setter TargetName="NameScroll" Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
@@ -536,17 +551,20 @@
                     <Grid Grid.Column="4">
                         <ContentControl Style="{StaticResource SR.Bezel}">
                             <DockPanel>
+                                <!-- The heading has the line to itself, so a long show or film name reads in full -->
+                                <Grid DockPanel.Dock="Top" Margin="4,0,0,8" Height="29" ClipToBounds="True">
+                                    <sr:TrackedText Style="{StaticResource SR.Silk}" Text="{Binding TracksHeading}" VerticalAlignment="Center" />
+                                </Grid>
                                 <!-- Browsing another show during a run: the tape and the run stay with the show that is encoding.
-                                     The queue key puts the listed show in line behind it. The keys share the heading's line,
-                                     as the library's sort key does, so the list never moves when they come and go. -->
-                                <DockPanel DockPanel.Dock="Top" Margin="4,0,0,8" Height="29">
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="{Binding BackText}" Margin="8,0,0,0"
-                                            Command="{Binding BackToRunCommand}" AutomationProperties.Name="{Binding BackText}"
+                                     The queue key puts the listed show in line behind it. The strip under the card keeps its
+                                     height when the keys come and go, so the list never moves. -->
+                                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Height="29" LastChildFill="False">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Back to tape" Margin="8,0,0,0"
+                                            Command="{Binding BackToRunCommand}" AutomationProperties.Name="{Binding BackText}" ToolTip="{Binding BackText}"
                                             Visibility="{Binding IsBrowsing, Converter={StaticResource Visible}}" />
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="{Binding QueueKeyText}"
+                                    <Button DockPanel.Dock="Left" Style="{StaticResource TextKey}" Content="{Binding QueueKeyText}"
                                             Command="{Binding ToggleQueueCommand}" AutomationProperties.Name="{Binding QueueKeyText}"
                                             Visibility="{Binding CanQueueShown, Converter={StaticResource Visible}}" />
-                                    <sr:TrackedText Style="{StaticResource SR.Silk}" Text="{Binding TracksHeading}" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <!-- A film has no seasons: its spec line sits where the chips would -->
                                 <sr:TrackedText DockPanel.Dock="Top" Style="{StaticResource SR.Silk}" FontSize="11" Text="{Binding FilmSpec}"
