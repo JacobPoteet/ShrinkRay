@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ShrinkRay.Core.Media;
 using ShrinkRay.Theme;
 
 namespace ShrinkRay.App.Services;
@@ -18,10 +19,13 @@ public sealed record DeckPreferences
 
     public Chassis Chassis { get; init; } = Chassis.Beige;
 
-    /// <summary>The show folder name last loaded, reloaded on the next start.</summary>
+    /// <summary>The key of the show or film last loaded, reloaded on the next start. A show's key is its folder name.</summary>
     public string? LastShow { get; init; }
 
-    /// <summary>The shows waiting to run after the one on the tape, by folder name, next first.</summary>
+    /// <summary>The library monitor A lists: TV or films.</summary>
+    public LibraryKind LibraryMode { get; init; } = LibraryKind.Tv;
+
+    /// <summary>The shows and films waiting to run after the one on the tape, by key, next first. A show's key is its folder name.</summary>
     public IReadOnlyList<string>? Queue { get; init; }
 
     /// <summary>The library lists the most to save first, rather than by name.</summary>

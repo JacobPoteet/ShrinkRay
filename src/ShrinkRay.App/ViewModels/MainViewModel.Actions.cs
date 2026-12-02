@@ -79,7 +79,10 @@ public sealed partial class MainViewModel
 
     // ---- Library ----
 
-    /// <summary>Scans every show folder under the library root. <paramref name="loadShow"/> goes first and loads when found.</summary>
+    /// <summary>
+    /// Scans every show folder under the library root, then every film in the film library.
+    /// <paramref name="loadShow"/>, a <see cref="ShowScan.Key"/>, goes first and loads when found.
+    /// </summary>
     public async Task ScanLibraryAsync(string? loadShow = null)
     {
         _scanCts?.Cancel();
@@ -94,8 +97,17 @@ public sealed partial class MainViewModel
         SelectedShow = null;
         RefreshSystemLamps();
 
-        var root = _settings.LibraryRoot;
-        if (string.IsNullOrWhiteSpace(root) || !_s.DirectoryExists(root))
+        var roots = new List<(LibraryKind Kind, string Root)>();
+        foreach (var kind in new[] { LibraryKind.Tv, LibraryKind.Film })
+        {
+            var root = _settings.RootFor(kind);
+            if (!string.IsNullOrWhiteSpace(root) && _s.DirectoryExists(root))
+            {
+                roots.Add((kind, root));
+            }
+        }
+
+        if (roots.Count == 0)
         {
             // A scan this one cancelled no longer clears the flag itself.
             _isScanning = false;
@@ -106,27 +118,33 @@ public sealed partial class MainViewModel
         _isScanning = true;
         try
         {
-            var folders = (await Task.Run(() => _scanner.ListShowFolders(root), token)).ToList();
+            var items = new List<(LibraryKind Kind, string Location)>();
+            foreach (var (kind, root) in roots)
+            {
+                var found = await Task.Run(() => kind == LibraryKind.Film ? _scanner.ListFilms(root) : _scanner.ListShowFolders(root), token);
+                items.AddRange(found.Select(f => (kind, f)));
+            }
+
             if (loadShow is not null)
             {
-                var first = folders.FindIndex(f => string.Equals(Path.GetFileName(f), loadShow, StringComparison.OrdinalIgnoreCase));
+                var first = items.FindIndex(i => string.Equals(KeyOf(i.Kind, i.Location), loadShow, StringComparison.OrdinalIgnoreCase));
                 if (first > 0)
                 {
-                    var folder = folders[first];
-                    folders.RemoveAt(first);
-                    folders.Insert(0, folder);
+                    var item = items[first];
+                    items.RemoveAt(first);
+                    items.Insert(0, item);
                 }
             }
 
-            for (var i = 0; i < folders.Count; i++)
+            for (var i = 0; i < items.Count; i++)
             {
-                _scanStatus = $"SCANNING {i + 1}/{folders.Count}";
+                _scanStatus = $"SCANNING {i + 1}/{items.Count}";
                 RefreshLibraryText();
-                var folder = folders[i];
-                var scan = await Task.Run(() => _scanner.ScanShowAsync(folder, token), token);
+                var (kind, location) = items[i];
+                var scan = await Task.Run(() => _scanner.ScanAsync(kind, location, token), token);
                 token.ThrowIfCancellationRequested();
                 AddScan(scan);
-                if (string.Equals(scan.Name, loadShow, StringComparison.OrdinalIgnoreCase) && !IsEncoding)
+                if (string.Equals(scan.Key, loadShow, StringComparison.OrdinalIgnoreCase) && !IsEncoding)
                 {
                     Select(scan);
                 }
@@ -135,9 +153,9 @@ public sealed partial class MainViewModel
             SaveCache();
 
             // A share that listed nothing may only be offline for a moment, so the queue waits.
-            if (folders.Count > 0 && !IsEncoding)
+            if (items.Count > 0 && !IsEncoding)
             {
-                PruneQueue();
+                PruneQueue(roots.Select(r => r.Kind).ToHashSet());
             }
         }
         catch (OperationCanceledException)
@@ -153,13 +171,37 @@ public sealed partial class MainViewModel
             }
         }
 
-        SelectedShow ??= Shows.FirstOrDefault(r => r.IsLoaded);
+        if (_selectedShow is null && Shows.FirstOrDefault(r => r.IsLoaded) is { } loaded && loaded.Kind == _prefs.LibraryMode)
+        {
+            SelectedShow = loaded;
+        }
     }
+
+    /// <summary>The key a listed show folder or film will scan under.</summary>
+    private string KeyOf(LibraryKind kind, string location)
+    {
+        var name = Path.GetFileName(location.TrimEnd('\\', '/'));
+        if (kind == LibraryKind.Film && !_s.Disk.DirectoryExists(location) && LibraryScanner.VideoExtensions.Contains(Path.GetExtension(name)))
+        {
+            name = Path.GetFileNameWithoutExtension(name);
+        }
+
+        return ShowScan.KeyFor(kind, name);
+    }
+
+    /// <summary>The row for a show or film, by key. Null when it has none.</summary>
+    private ShowRowViewModel? RowFor(string? key) =>
+        key is null ? null : Shows.FirstOrDefault(r => string.Equals(r.Key, key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Puts a show in the deck and moves the cursor to its row. A show with no row, such as one with nothing left to do, loads anyway.</summary>
     private void Select(ShowScan scan)
     {
-        SelectedShow = Shows.FirstOrDefault(r => string.Equals(r.FolderName, scan.Name, StringComparison.OrdinalIgnoreCase));
+        if (scan.Kind != _prefs.LibraryMode)
+        {
+            SetLibraryMode(scan.Kind);
+        }
+
+        SelectedShow = RowFor(scan.Key);
         if (!ReferenceEquals(_loaded, scan))
         {
             LoadShow(scan);
@@ -168,10 +210,10 @@ public sealed partial class MainViewModel
 
     private void AddScan(ShowScan scan)
     {
-        _scans[scan.Name] = scan;
+        _scans[scan.Key] = scan;
         var summary = ShowSummary.From(scan, Classify);
-        var existing = Shows.FirstOrDefault(r => string.Equals(r.FolderName, scan.Name, StringComparison.OrdinalIgnoreCase));
-        _hidden.Remove(scan.Name);
+        var existing = RowFor(scan.Key);
+        _hidden.Remove(scan.Key);
 
         if (summary.IsCandidate)
         {
@@ -182,10 +224,10 @@ public sealed partial class MainViewModel
             }
             else
             {
-                var name = scan.Name;
+                var name = scan.Key;
                 var row = new ShowRowViewModel(scan, summary)
                 {
-                    IsLoaded = string.Equals(scan.Name, _loaded?.Name, StringComparison.OrdinalIgnoreCase),
+                    IsLoaded = string.Equals(scan.Key, _loaded?.Key, StringComparison.OrdinalIgnoreCase),
                     QueuePosition = _showQueue.PositionOf(name),
                     QueueCommand = new RelayCommand(_ => ToggleQueued(name), _ => CanQueue(name)),
                 };
@@ -213,11 +255,11 @@ public sealed partial class MainViewModel
 
             if (summary.EpisodeCount > 0)
             {
-                _hidden[scan.Name] = summary.Hidden;
+                _hidden[scan.Key] = summary.Hidden;
             }
         }
 
-        foreach (var row in Shows.Where(r => string.Equals(r.FolderName, scan.Name, StringComparison.OrdinalIgnoreCase)))
+        foreach (var row in Shows.Where(r => string.Equals(r.Key, scan.Key, StringComparison.OrdinalIgnoreCase)))
         {
             row.ShownSavings = SortBySavings ? SavingsFor(row) : null;
         }
@@ -245,7 +287,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        _loaded = _scans.GetValueOrDefault(_loaded.Name) ?? _loaded;
+        _loaded = _scans.GetValueOrDefault(_loaded.Key) ?? _loaded;
         var season = _selectedSeason;
         _tracks.Clear();
         _tracks.AddRange(_loaded.Episodes.Select(MakeTrack));
@@ -277,8 +319,31 @@ public sealed partial class MainViewModel
         Save();
         LearnSizes();
         Raise(nameof(LibraryRoot));
+        SetLibraryMode(LibraryKind.Tv);
         var show = LibraryScanner.IsShowFolder(_s.Disk, _settings.LibraryRoot) ? Path.GetFileName(_settings.LibraryRoot.TrimEnd('\\')) : null;
-        _ = ScanLibraryAsync(show ?? _loaded?.Name);
+        _ = ScanLibraryAsync(show ?? _loaded?.Key);
+    }
+
+    private void ChooseFilmLibrary()
+    {
+        var folder = _s.FolderPicker?.PickFolder("Choose the film library: one folder per film", _settings.FilmLibraryRoot);
+        if (folder is not null)
+        {
+            SetFilmLibraryRoot(folder);
+        }
+    }
+
+    /// <summary>Makes a folder the film library, or with an empty one, sets the deck back to TV alone.</summary>
+    private void SetFilmLibraryRoot(string folder)
+    {
+        var root = folder.TrimEnd('\\', '/');
+        _settings.FilmLibraryRoot = root.EndsWith(':') ? root + "\\" : root;
+        Save();
+        LearnSizes();
+        Raise(nameof(FilmLibraryRoot), nameof(HasFilmLibrary), nameof(FilmLibraryText));
+        ClearFilmLibraryCommand.Refresh();
+        SetLibraryMode(_settings.HasFilmLibrary ? LibraryKind.Film : LibraryKind.Tv);
+        _ = ScanLibraryAsync(_loaded?.Key);
     }
 
     /// <summary>A dropped folder is taken while idle, and during setup only on the library card.</summary>
@@ -301,6 +366,28 @@ public sealed partial class MainViewModel
         if (ShowFolder.IsSeasonFolder(Path.GetFileName(folder)) && Path.GetDirectoryName(folder) is { } showFolder)
         {
             folder = showFolder;
+        }
+
+        // A folder in the film library is a film, never a new TV library.
+        if (!IsLibraryCard && _settings.HasFilmLibrary)
+        {
+            var filmRoot = _settings.FilmLibraryRoot.TrimEnd('\\', '/');
+            if (string.Equals(folder, filmRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                SetLibraryMode(LibraryKind.Film);
+                return true;
+            }
+
+            if (LibraryPlace.Locate(Path.Combine(folder, "x.mkv"), _settings.LibraryRoot, _settings.FilmLibraryRoot) is { Kind: LibraryKind.Film, Name: { } film })
+            {
+                SetLibraryMode(LibraryKind.Film);
+                if (_scans.TryGetValue(ShowScan.KeyFor(LibraryKind.Film, film), out var filmScan))
+                {
+                    Select(filmScan);
+                }
+
+                return true;
+            }
         }
 
         // On setup's library card a drop always names the library, even a show already listed.
@@ -329,7 +416,7 @@ public sealed partial class MainViewModel
         _loaded = scan;
         foreach (var row in Shows)
         {
-            row.IsLoaded = string.Equals(row.FolderName, scan.Name, StringComparison.OrdinalIgnoreCase);
+            row.IsLoaded = string.Equals(row.Key, scan.Key, StringComparison.OrdinalIgnoreCase);
         }
 
         _tracks.Clear();
@@ -340,7 +427,7 @@ public sealed partial class MainViewModel
         Raise(nameof(IsBrowsing), nameof(TracksHeading), nameof(BackText));
 
         SyncQualityChips();
-        _prefs = _prefs with { LastShow = scan.Name };
+        _prefs = _prefs with { LastShow = scan.Key };
         SavePreferences();
         Notice = "";
         RefreshAll();
@@ -359,10 +446,18 @@ public sealed partial class MainViewModel
     private void ListTracksFrom(List<TrackViewModel> tracks, int? preferSeason = null)
     {
         Seasons.Clear();
-        foreach (var season in tracks.Select(t => t.Record.Season).Distinct().OrderBy(s => s == 0 ? int.MaxValue : s))
+
+        // A film has no seasons: its versions all sit in season 0 and list together, under the spec line.
+        if (!(ShownShow?.IsFilm ?? false))
         {
-            Seasons.Add(new SeasonChipViewModel(season, SelectSeason));
+            foreach (var season in tracks.Select(t => t.Record.Season).Distinct().OrderBy(s => s == 0 ? int.MaxValue : s))
+            {
+                Seasons.Add(new SeasonChipViewModel(season, SelectSeason));
+            }
         }
+
+        Raise(nameof(IsFilmShown), nameof(FilmSpec), nameof(TrackCodeHeading), nameof(TracksName));
+        RaiseItemWords();
 
         var first = preferSeason is { } p && Seasons.Any(c => c.Number == p)
             ? p
@@ -405,8 +500,9 @@ public sealed partial class MainViewModel
     /// <summary>Sets the Quality row to the show it is about.</summary>
     private void SyncQualityChips()
     {
-        _cqIndex = NearestDetent(_settings.CqForShow(ShownShow?.Name));
-        Raise(nameof(CqIndex), nameof(Cq), nameof(CqCaption), nameof(HasCqOverride), nameof(CanEditQuality), nameof(EstimateText));
+        _cqIndex = NearestDetent(CqOf(QualityShow));
+        Raise(nameof(CqIndex), nameof(Cq), nameof(CqCaption), nameof(HasCqOverride), nameof(CanEditQuality), nameof(EstimateText),
+            nameof(RecommendedCqIndex));
         RefreshCqChips();
     }
 
@@ -464,11 +560,11 @@ public sealed partial class MainViewModel
         }
 
         var tracks = _tracks.Where(t => t.IsQueueable).ToList();
-        var queuedAfter = _showQueue.Items.Any(s => !string.Equals(s, _loaded.Name, StringComparison.OrdinalIgnoreCase));
+        var queuedAfter = _showQueue.Items.Any(s => !string.Equals(s, _loaded.Key, StringComparison.OrdinalIgnoreCase));
         var trial = FirstRunFlow.IsFirstEpisodePending(_settings);
         if (tracks.Count == 0 && (trial || !queuedAfter))
         {
-            Notice = "Nothing left to encode in this show.";
+            Notice = _loaded?.IsFilm == true ? "Nothing left to encode in this film." : "Nothing left to encode in this show.";
             RefreshTransport();
             return;
         }
@@ -481,11 +577,11 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var snapshot = PrepareRun(_loaded.Name);
+        var snapshot = PrepareRun(_loaded.Key);
         Notice = "";
 
         // The show on the tape is running now, so it no longer waits.
-        if (_showQueue.Remove(_loaded.Name))
+        if (_showQueue.Remove(_loaded.Key))
         {
             SaveQueue();
         }
@@ -830,15 +926,15 @@ public sealed partial class MainViewModel
         // Replaced files changed on disk, so a rescan of this show brings the list up to date.
         if (_loaded is { } show)
         {
-            _ = RescanShowAsync(show.Folder);
+            _ = RescanShowAsync(show.Kind, show.Folder);
         }
     }
 
-    private async Task RescanShowAsync(string folder)
+    private async Task RescanShowAsync(LibraryKind kind, string folder)
     {
         try
         {
-            var scan = await Task.Run(() => _scanner.ScanShowAsync(folder, CancellationToken.None));
+            var scan = await Task.Run(() => _scanner.ScanAsync(kind, folder, CancellationToken.None));
             _s.Dispatch(() =>
             {
                 AddScan(scan);
@@ -1063,6 +1159,7 @@ public sealed partial class MainViewModel
         Raise(nameof(LabelTitle), nameof(LabelEpisode), nameof(LabelEpisodeTitle), nameof(EstimateText), nameof(Cq), nameof(CqCaption),
             nameof(SavedGigabytes), nameof(SavedDigits), nameof(SizeCaption), nameof(SizeBeforeText), nameof(SizeAfterText), nameof(AfterFraction),
             nameof(HasCqOverride), nameof(RecommendedCqIndex), nameof(LastFailureText), nameof(LastFailureDetail));
+        RaiseItemWords();
         RefreshReadouts();
     }
 
@@ -1115,6 +1212,8 @@ public sealed partial class MainViewModel
         EncodeCommand.Refresh();
         ToggleStopAfterCommand.Refresh();
         ChooseLibraryCommand.Refresh();
+        ChooseFilmLibraryCommand.Refresh();
+        ClearFilmLibraryCommand.Refresh();
         ChooseScratchCommand.Refresh();
         RescanCommand.Refresh();
         RunSetupAgainCommand.Refresh();
@@ -1139,7 +1238,7 @@ public sealed partial class MainViewModel
         }
         else if (_isClosing && _queue is not null)
         {
-            RunLamp.Show(IsFinishingSwap ? "Finishing swap" : _isStopArmed ? "Last episode" : "Stopping", LampState.Active, blink: true);
+            RunLamp.Show(IsFinishingSwap ? "Finishing swap" : _isStopArmed ? $"Last {ItemWord}" : "Stopping", LampState.Active, blink: true);
         }
         else if (state == QueueState.Paused)
         {
@@ -1151,7 +1250,7 @@ public sealed partial class MainViewModel
         }
         else if (_isStopArmed && _queue is not null)
         {
-            RunLamp.Show("Last episode", LampState.Active, blink: true);
+            RunLamp.Show($"Last {ItemWord}", LampState.Active, blink: true);
         }
         else if (_flow.IsCard)
         {
@@ -1167,7 +1266,7 @@ public sealed partial class MainViewModel
         }
         else
         {
-            RunLamp.Show(_loaded is null ? "No show" : "Ready", _loaded is null ? LampState.Off : LampState.Ok);
+            RunLamp.Show(_loaded is null ? (IsFilmMode ? "No film" : "No show") : "Ready", _loaded is null ? LampState.Off : LampState.Ok);
         }
 
         Raise(nameof(MiniLampState));
@@ -1224,6 +1323,11 @@ public sealed partial class MainViewModel
                 "Choose the TV library in Setup."));
         }
 
+        if (_settings.HasFilmLibrary && !_s.DirectoryExists(_settings.FilmLibraryRoot))
+        {
+            problems.Add(("Film library not found", "The film library could not be reached. Choose it again in the service panel."));
+        }
+
         if (!scratchOk)
         {
             problems.Add((string.IsNullOrWhiteSpace(scratch) ? "No scratch folder" : "Scratch drive missing",
@@ -1249,5 +1353,5 @@ public sealed partial class MainViewModel
         Raise(nameof(LifetimeSavedBytes), nameof(LifetimeSavedDigits), nameof(LifetimeSavedUnit), nameof(LifetimeSavedName));
 
     private void RefreshWindow() =>
-        Raise(nameof(WindowText), nameof(EncodeWindowEnabled), nameof(WindowStartText), nameof(WindowEndText));
+        Raise(nameof(EncodeWindowEnabled), nameof(WindowStartText), nameof(WindowEndText));
 }

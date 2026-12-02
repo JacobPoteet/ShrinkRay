@@ -185,4 +185,14 @@ public class FfprobeParserTests
     {
         Assert.Throws<FormatException>(() => FfprobeParser.HasClosedCaptionSideData(text));
     }
+
+    [Fact]
+    public void Parses_the_color_transfer()
+    {
+        var video = Assert.Single(Fixtures.Probe("mkv_h264_hdr").VideoStreams);
+
+        Assert.Equal("smpte2084", video.ColorTransfer);
+        Assert.True(video.IsHdr);
+        Assert.False(Assert.Single(Fixtures.Probe("mkv_h264_fonts").VideoStreams).IsHdr);
+    }
 }

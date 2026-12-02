@@ -80,9 +80,12 @@ public static class SettingsStore
             FfprobePath = PathOr(file.FfprobePath, ShrinkRaySettings.DefaultFfprobePath),
             FfmpegPath = PathOr(file.FfmpegPath, ShrinkRaySettings.DefaultFfmpegPath),
             LibraryRoot = file.LibraryRoot?.Trim() ?? "",
+            FilmLibraryRoot = file.FilmLibraryRoot?.Trim() ?? "",
             ScratchFolder = file.ScratchFolder?.Trim() ?? "",
             Cq = file.Cq ?? ShrinkRaySettings.DefaultCq,
             ShowCqOverrides = ReadOverrides(file.ShowCqOverrides),
+            FilmCq = file.FilmCq ?? ShrinkRaySettings.DefaultFilmCq,
+            FilmCqOverrides = ReadOverrides(file.FilmCqOverrides),
             MinimumSavings = file.MinimumSavings ?? ShrinkRaySettings.DefaultMinimumSavings,
             ReplaceOriginals = file.ReplaceOriginals ?? true,
             RestoreFonts = file.RestoreFonts ?? true,
@@ -105,11 +108,12 @@ public static class SettingsStore
             FfprobePath = s.FfprobePath,
             FfmpegPath = s.FfmpegPath,
             LibraryRoot = s.LibraryRoot,
+            FilmLibraryRoot = s.FilmLibraryRoot,
             ScratchFolder = s.ScratchFolder,
             Cq = s.Cq,
-            ShowCqOverrides = s.ShowCqOverrides
-                .OrderBy(o => o.Key, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(o => o.Key, o => (int?)o.Value),
+            ShowCqOverrides = WriteOverrides(s.ShowCqOverrides),
+            FilmCq = s.FilmCq,
+            FilmCqOverrides = WriteOverrides(s.FilmCqOverrides),
             MinimumSavings = s.MinimumSavings,
             ReplaceOriginals = s.ReplaceOriginals,
             RestoreFonts = s.RestoreFonts,
@@ -131,6 +135,7 @@ public static class SettingsStore
         s.FfprobePath = PathOr(s.FfprobePath, ShrinkRaySettings.DefaultFfprobePath);
         s.FfmpegPath = PathOr(s.FfmpegPath, ShrinkRaySettings.DefaultFfmpegPath);
         s.LibraryRoot = s.LibraryRoot?.Trim() ?? "";
+        s.FilmLibraryRoot = s.FilmLibraryRoot?.Trim() ?? "";
         s.ScratchFolder = s.ScratchFolder?.Trim() ?? "";
 
         // NVENC's constant quality scale runs 0 to 51; 0 means lossless and is never wanted here.
@@ -139,11 +144,13 @@ public static class SettingsStore
             s.Cq = ShrinkRaySettings.DefaultCq;
         }
 
-        // Drop blank show names and CQ values out of range, so a bad entry falls back to the default.
-        s.ShowCqOverrides = ShrinkRaySettings.NewOverrides(
-            s.ShowCqOverrides
-                .Where(o => !string.IsNullOrWhiteSpace(o.Key) && IsValidCq(o.Value))
-                .Select(o => KeyValuePair.Create(o.Key.Trim(), o.Value)));
+        if (!IsValidCq(s.FilmCq))
+        {
+            s.FilmCq = ShrinkRaySettings.DefaultFilmCq;
+        }
+
+        s.ShowCqOverrides = CleanOverrides(s.ShowCqOverrides);
+        s.FilmCqOverrides = CleanOverrides(s.FilmCqOverrides);
 
         if (!double.IsFinite(s.MinimumSavings) || s.MinimumSavings < 0 || s.MinimumSavings >= 1)
         {
@@ -154,6 +161,18 @@ public static class SettingsStore
     }
 
     private static bool IsValidCq(int cq) => cq is >= 1 and <= 51;
+
+    // Drop blank names and CQ values out of range, so a bad entry falls back to the default.
+    private static Dictionary<string, int> CleanOverrides(Dictionary<string, int>? overrides) =>
+        ShrinkRaySettings.NewOverrides(
+            (overrides ?? [])
+                .Where(o => !string.IsNullOrWhiteSpace(o.Key) && IsValidCq(o.Value))
+                .Select(o => KeyValuePair.Create(o.Key.Trim(), o.Value)));
+
+    private static Dictionary<string, int?> WriteOverrides(Dictionary<string, int> overrides) =>
+        overrides
+            .OrderBy(o => o.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(o => o.Key, o => (int?)o.Value);
 
     private static Dictionary<string, int> ReadOverrides(Dictionary<string, int?>? entries) =>
         ShrinkRaySettings.NewOverrides(
@@ -176,9 +195,12 @@ public static class SettingsStore
         public string? FfprobePath { get; set; }
         public string? FfmpegPath { get; set; }
         public string? LibraryRoot { get; set; }
+        public string? FilmLibraryRoot { get; set; }
         public string? ScratchFolder { get; set; }
         public int? Cq { get; set; }
         public Dictionary<string, int?>? ShowCqOverrides { get; set; }
+        public int? FilmCq { get; set; }
+        public Dictionary<string, int?>? FilmCqOverrides { get; set; }
         public double? MinimumSavings { get; set; }
         public bool? ReplaceOriginals { get; set; }
         public bool? RestoreFonts { get; set; }

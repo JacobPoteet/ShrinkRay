@@ -7,6 +7,7 @@ public enum SkipReason
     UnsupportedContainer,
     UnsupportedVideoCodec,
     MultipleVideoStreams,
+    HdrVideo,
 }
 
 /// <summary>Whether a file should be encoded, and if not, why.</summary>
@@ -60,6 +61,13 @@ public static class Eligibility
         if (video.Count > 1)
         {
             return EligibilityResult.Skipped(SkipReason.MultipleVideoStreams, $"{video.Count} video streams", container);
+        }
+
+        // The HDR metadata has to survive the encode for the picture to look right, and nothing
+        // here checks that it did. H.264 HDR is rare enough to leave alone.
+        if (video[0].IsHdr)
+        {
+            return EligibilityResult.Skipped(SkipReason.HdrVideo, "HDR H.264, left as it is", container);
         }
 
         return EligibilityResult.Eligible(container);

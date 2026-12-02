@@ -1,4 +1,6 @@
 using ShrinkRay.Core.Library;
+using ShrinkRay.Core.Media;
+using ShrinkRay.Core.Tests.Support;
 
 namespace ShrinkRay.Core.Tests.Library;
 
@@ -195,5 +197,108 @@ public class LibraryScannerTests
         {
             File.Delete(file);
         }
+    }
+
+    private const string Films = @"X:\Films";
+
+    private static MediaInfo Film(string path, int width, int height, string codec = "h264")
+    {
+        var info = MediaBuilder.Mkv(path).Duration(7920).Video(codec).Audio("dts").Build();
+        return info with
+        {
+            Streams = info.Streams.Select(s => s.Type == StreamType.Video ? s with { Width = width, Height = height, FrameRate = 23.976 } : s).ToList(),
+        };
+    }
+
+    [Fact]
+    public void Lists_film_folders_and_loose_films_by_name()
+    {
+        var (disk, _, _, scanner) = Rig();
+        disk.AddFile($@"{Films}\Zed Film (2004)\Zed Film (2004).mkv", 10);
+        disk.AddFile($@"{Films}\Alpha Film (1999)\Alpha Film (1999).mkv", 10);
+        disk.AddFile($@"{Films}\Loose Film (2010).mp4", 10);
+        disk.AddFile($@"{Films}\Loose Film (2010)-trailer.mp4", 10);
+        disk.AddFile($@"{Films}\notes.txt", 10);
+        disk.AddFile($@"{Films}\@eaDir\thumb.mkv", 10);
+
+        var films = scanner.ListFilms(Films).Select(Path.GetFileName);
+
+        Assert.Equal(["Alpha Film (1999)", "Loose Film (2010).mp4", "Zed Film (2004)"], films);
+    }
+
+    [Fact]
+    public async Task A_film_lists_its_versions_biggest_picture_first_without_extras()
+    {
+        var (disk, probe, _, scanner) = Rig();
+        var folder = $@"{Films}\Example Film (1999)";
+        var uhd = $@"{folder}\Example Film (1999) - 2160p.mkv";
+        var hd = $@"{folder}\Example Film (1999) - 1080p.mkv";
+        disk.AddFile(uhd, 50);
+        disk.AddFile(hd, 20);
+        disk.AddFile($@"{folder}\Example Film (1999)-trailer.mkv", 1);
+        disk.AddFile($@"{folder}\Featurettes\Making of.mkv", 1);
+        probe.Results[uhd] = Film(uhd, 3840, 1600, "hevc");
+        probe.Results[hd] = Film(hd, 1920, 1080);
+
+        var scan = await scanner.ScanFilmAsync(folder, default);
+
+        Assert.Equal(LibraryKind.Film, scan.Kind);
+        Assert.Equal("Example Film (1999)", scan.Name);
+        Assert.Equal("film:Example Film (1999)", scan.Key);
+        Assert.Equal(["2160p", "1080p"], scan.Episodes.Select(e => e.Code));
+        Assert.All(scan.Episodes, e => Assert.Equal(0, e.Season));
+        Assert.False(scan.Episodes[0].IsEligible);
+        Assert.True(scan.Episodes[1].IsEligible);
+        Assert.Equal("Example Film (1999)", scan.Episodes[1].Title);
+        Assert.Equal(1080, scan.Episodes[1].Height);
+        Assert.False(scan.Episodes[1].IsHdr);
+    }
+
+    [Fact]
+    public async Task A_split_film_lists_its_parts_in_order()
+    {
+        var (disk, probe, _, scanner) = Rig();
+        var folder = $@"{Films}\Long Film (1962)";
+        foreach (var part in new[] { 2, 1 })
+        {
+            var path = $@"{folder}\Long Film (1962) - pt{part}.mkv";
+            disk.AddFile(path, 10);
+            probe.Results[path] = Film(path, 1920, 1080);
+        }
+
+        var scan = await scanner.ScanAsync(LibraryKind.Film, folder, default);
+
+        Assert.Equal([1, 2], scan.Episodes.Select(e => e.Episode));
+        Assert.Equal("Long Film (1962) · Part 1", scan.Episodes[0].Title);
+    }
+
+    [Fact]
+    public async Task A_loose_film_is_one_file_named_after_itself()
+    {
+        var (disk, probe, _, scanner) = Rig();
+        var path = $@"{Films}\Loose Film (2010).mp4";
+        disk.AddFile(path, 10);
+        probe.Results[path] = Film(path, 1280, 720);
+
+        var scan = await scanner.ScanFilmAsync(path, default);
+
+        Assert.Equal("Loose Film (2010)", scan.Name);
+        Assert.Equal(path, scan.Folder);
+        Assert.Equal("720p", Assert.Single(scan.Episodes).Code);
+    }
+
+    [Fact]
+    public async Task A_cached_probe_keeps_the_picture_size()
+    {
+        var (disk, probe, cache, scanner) = Rig();
+        var path = $@"{Films}\Example Film (1999)\Example Film (1999).mkv";
+        disk.AddFile(path, 10);
+        probe.Results[path] = Film(path, 1920, 800);
+
+        await scanner.ScanFilmAsync($@"{Films}\Example Film (1999)", default);
+        var again = await new LibraryScanner(disk, probe, cache).ScanFilmAsync($@"{Films}\Example Film (1999)", default);
+
+        Assert.Single(probe.Calls);
+        Assert.Equal("1080p", Assert.Single(again.Episodes).Code);
     }
 }

@@ -21,9 +21,23 @@ public class DemoTests
 
         Assert.Equal(DemoComposition.FirstShow, vm.LoadedName);
         // A show an earlier night finished has nothing left, so the library leaves it out.
-        Assert.Equal(DemoComposition.Shows.Count(s => s.HasWorkLeft), vm.Shows.Count);
-        Assert.True(vm.Shows.Count >= 4);
+        Assert.Equal(DemoComposition.Shows.Count(s => s.HasWorkLeft), vm.VisibleShows.Count);
+        Assert.True(vm.VisibleShows.Count >= 4);
         Assert.False(vm.IsSetupCardOpen);
+    }
+
+    [Fact]
+    public async Task The_demo_has_a_film_shelf_where_the_4k_hevc_films_are_already_done()
+    {
+        var vm = await StartedDemoAsync();
+
+        vm.IsFilmMode = true;
+
+        Assert.Equal(DemoComposition.Films.Count(f => f.HasWorkLeft), vm.VisibleShows.Count);
+        Assert.Contains(DemoComposition.Films, f => !f.HasWorkLeft);
+        vm.SelectedShow = vm.VisibleShows.Single(r => r.FolderName == "Alien (1979)");
+        Assert.Equal(["2160p", "1080p"], vm.Tracks.Select(t => t.Code));
+        Assert.StartsWith("1080P · SDR · H.264", vm.FilmSpec);
     }
 
     [Fact]

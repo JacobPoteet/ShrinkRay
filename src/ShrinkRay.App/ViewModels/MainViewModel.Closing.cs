@@ -69,7 +69,7 @@ public sealed partial class MainViewModel
     {
         get
         {
-            var code = _current?.Code;
+            var code = CurrentName;
             if (_isClosing)
             {
                 if (IsFinishingSwap)
@@ -84,12 +84,12 @@ public sealed partial class MainViewModel
 
             if (code is null)
             {
-                return "An encode run is waiting for its next episode. Closing ends the run.";
+                return $"An encode run is waiting for its next {ItemWord}. Closing ends the run.";
             }
 
             return IsFinishingSwap
                 ? $"{code} is mid-swap on the share. Closing lets the swap finish first, then ends the run."
-                : $"Closing stops {code} and throws its encode away. The original stays as it is, and the episode waits in the queue for the next run.";
+                : $"Closing stops {code} and throws its encode away. The original stays as it is, and the {ItemWord} waits in the queue for the next run.";
         }
     }
 

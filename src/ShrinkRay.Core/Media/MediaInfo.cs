@@ -21,6 +21,13 @@ public sealed record MediaStream
     public int? Height { get; init; }
     public string? PixelFormat { get; init; }
 
+    /// <summary>ffprobe's <c>color_transfer</c>, such as <c>bt709</c> or <c>smpte2084</c>.</summary>
+    public string? ColorTransfer { get; init; }
+
+    /// <summary>True for an HDR transfer: PQ (HDR10, Dolby Vision) or HLG.</summary>
+    public bool IsHdr => ColorTransfer is { } t
+        && (t.Equals("smpte2084", StringComparison.OrdinalIgnoreCase) || t.Equals("arib-std-b67", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Average frames per second, from <c>avg_frame_rate</c> or else <c>r_frame_rate</c>.</summary>
     public double? FrameRate { get; init; }
     public int? Channels { get; init; }

@@ -6,9 +6,10 @@ Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to l
 ## What this is
 
 ShrinkRay is a Windows desktop app that re-encodes a Plex TV library from H.264 to H.265
-with HandBrakeCLI and NVIDIA NVENC. It swaps each new file in under the original filename so
-Plex keeps its metadata and watch history. The user picks one show at a time: a show folder
-with season subfolders. Movies may follow later.
+with HandBrakeCLI and NVIDIA NVENC, and an optional film library beside it. It swaps each new
+file in under the original filename so Plex keeps its metadata and watch history. The user picks
+one show or film at a time: a show folder with season subfolders, or a film folder (or loose file)
+under the film library root.
 
 Stack: WPF on .NET 8 (`net8.0-windows`) with a fully custom theme. WPF-UI is dropped.
 External tools: HandBrakeCLI encodes, ffprobe scans and checks, ffmpeg runs the full-decode
@@ -95,7 +96,7 @@ an interface, so tests run against fakes. Folders match namespaces:
 
 | Folder | Holds |
 |---|---|
-| `Media` | `MediaInfo`, `FfprobeParser`, `Container` detection, `Eligibility` rules, `IMediaProbe` |
+| `Media` | `MediaInfo`, `FfprobeParser`, `Container` detection, `Eligibility` rules, `IMediaProbe`, `LibraryPlace` (which library a file is in) |
 | `Encode` | `EncodePlanner` (HandBrakeCLI arguments), `AudioPlanner`, `HandBrakeProgressParser`, `FontRestorePlanner` |
 | `Verification` | `OutputVerifier` (pass, keep original, or fail with reasons), `IDecodeChecker` |
 | `Swap` | `SwapJournal` state machine, `SwapExecutor`, `SwapRecovery`, `IFileSystem` |
@@ -103,7 +104,7 @@ an interface, so tests run against fakes. Folders match namespaces:
 | `Setup` | `FirstRunFlow` (the first-run steps and their rules), `ScratchCheck`, `ToolInstall` |
 | `Processes` | `IProcessRunner`, `ProcessRunner`, `ProcessGate` (Pause), `ToolLocator`, and the ffprobe, HandBrakeCLI and ffmpeg wrappers |
 | `Pipeline` | `EpisodePipeline`, which runs one episode from probe to swap, and `EncodeQueue`, which runs a show's episodes one at a time |
-| `Library` | `LibraryScanner` and `ProbeCache`, `EpisodeName` parsing, `ShowSummary` and episode status, `SizeEstimate` and the ledger-fed `SizeModel`, `ShrinkLedger` |
+| `Library` | `LibraryScanner` and `ProbeCache`, `EpisodeName` and `FilmName` parsing, `ShowSummary` and episode status, `SizeEstimate` and the ledger-fed `SizeModel`, `ShrinkLedger` |
 | `Diagnostics` | `FileLog`, the app's `shrinkray.log`. It holds library paths, so it never leaves the machine |
 
 The swap journal is the part that protects the library. Keep these properties when you change it:
@@ -143,6 +144,11 @@ shrinks the window in the same shape and `DeckScaler` scales the deck to match.
 One copy runs per data folder. `SingleInstance` claims it before anything reads it, since a
 second copy's recovery would act on the first one's encode. A refused copy brings the first one
 forward and exits.
+
+A film is a `ShowScan` too, with `Kind` set to `Film` and its versions as season-0 episodes.
+The deck keys shows and films by `ShowScan.Key`: a show's folder name, or `film:` and the film's
+name, so a film and a show with one name never share a row, a queue place or a CQ. Old `deck.json`
+entries are bare show names and still read as TV. Recovery scans both library roots.
 
 Encode runs the show on the tape, then each show in the queue (`ShowQueue`, saved in
 `deck.json`). A queued show is read when its turn comes and gets its own settings snapshot and

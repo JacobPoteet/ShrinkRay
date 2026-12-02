@@ -61,15 +61,15 @@ public sealed partial class MainViewModel
 
     public bool StopLampBlink => _isStopArmed;
 
-    public string StopKeyName => _isStopArmed ? "Stopping after this episode" : "Stop the encode";
+    public string StopKeyName => _isStopArmed ? $"Stopping after this {ItemWord}" : "Stop the encode";
 
-    public string StopCardHeading => _isStopArmed ? "Last episode" : "Stop";
+    public string StopCardHeading => _isStopArmed ? $"Last {ItemWord}" : "Stop";
 
     public string StopCardText
     {
         get
         {
-            var code = _current?.Code ?? "This episode";
+            var code = CurrentName ?? $"This {ItemWord}";
             if (IsFinishingSwap)
             {
                 return $"{code} is mid-swap on the share. It finishes first, then the run ends.";
@@ -82,12 +82,12 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The first key's label.</summary>
-    public string StopPrimaryLabel => _isStopArmed ? "Keep going" : "After this episode";
+    public string StopPrimaryLabel => _isStopArmed ? "Keep going" : $"After this {ItemWord}";
 
     /// <summary>The stop is armed, so there is a request to take back.</summary>
     public string StopPrimaryName => _isStopArmed
         ? "Keep going and run the rest of the list"
-        : "Stop after this episode finishes";
+        : $"Stop after this {ItemWord} finishes";
 
     /// <summary>
     /// Nothing to finish: between episodes, waiting for the encode window, or held before an

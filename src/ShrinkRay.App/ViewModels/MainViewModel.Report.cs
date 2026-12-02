@@ -93,7 +93,9 @@ public sealed partial class MainViewModel
             return null;
         }
 
-        return $"Scratch has {Format.Gigabytes(free)} GB free and {EpisodeName.Parse(path).Code} needs about "
+        // A film's file carries no SxxEyy code, so it goes by its file name.
+        var name = EpisodeName.Parse(path).Code is { Length: > 0 } code ? code : Path.GetFileNameWithoutExtension(path);
+        return $"Scratch has {Format.Gigabytes(free)} GB free and {name} needs about "
             + $"{Format.Gigabytes(size * 2)} GB, so the run stopped. Free some space, then press Encode.";
     }
 

@@ -27,7 +27,12 @@ public static class EncodePlanner
     /// <param name="showFolderName">The show's folder name. A matching entry in
     /// <see cref="ShrinkRaySettings.ShowCqOverrides"/> sets the CQ; otherwise the default applies.</param>
     /// <exception cref="ArgumentException">The source is not eligible, or the output extension differs.</exception>
-    public static EncodePlan Build(MediaInfo source, string inputPath, string outputPath, ShrinkRaySettings settings, string? showFolderName = null)
+    public static EncodePlan Build(MediaInfo source, string inputPath, string outputPath, ShrinkRaySettings settings, string? showFolderName = null) =>
+        Build(source, inputPath, outputPath, settings, settings.CqForShow(showFolderName));
+
+    /// <summary>The same, at a CQ the caller chose, such as a film's from <see cref="ShrinkRaySettings.CqForPath"/>.</summary>
+    /// <exception cref="ArgumentException">The source is not eligible, or the output extension differs.</exception>
+    public static EncodePlan Build(MediaInfo source, string inputPath, string outputPath, ShrinkRaySettings settings, int cq)
     {
         var eligibility = Eligibility.Evaluate(source);
         if (!eligibility.IsEligible)
@@ -52,7 +57,7 @@ public static class EncodePlanner
             "-f", container == ContainerKind.Mkv ? "av_mkv" : "av_mp4",
             "--markers",
             "-e", VideoEncoder,
-            "-q", settings.CqForShow(showFolderName).ToString(CultureInfo.InvariantCulture),
+            "-q", cq.ToString(CultureInfo.InvariantCulture),
             "--encoder-preset", EncoderPreset,
             // HandBrake auto-crops by default and can misjudge dark scenes. Keep the full frame.
             "--crop", "0:0:0:0",

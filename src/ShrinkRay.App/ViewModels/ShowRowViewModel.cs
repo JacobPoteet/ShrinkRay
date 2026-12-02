@@ -2,10 +2,11 @@ using System.Globalization;
 using System.Windows.Input;
 using ShrinkRay.App.Mvvm;
 using ShrinkRay.Core.Library;
+using ShrinkRay.Core.Media;
 
 namespace ShrinkRay.App.ViewModels;
 
-/// <summary>One show on monitor A.</summary>
+/// <summary>One show or film on monitor A.</summary>
 public sealed class ShowRowViewModel : ObservableObject
 {
     private ShowSummary _summary;
@@ -26,6 +27,11 @@ public sealed class ShowRowViewModel : ObservableObject
     public ShowSummary Summary => _summary;
 
     public string FolderName => _scan.Name;
+
+    /// <summary>Names the row across both libraries. See <see cref="ShowScan.Key"/>.</summary>
+    public string Key => _scan.Key;
+
+    public LibraryKind Kind => _scan.Kind;
 
     public string Name => _scan.Name.ToUpperInvariant();
 

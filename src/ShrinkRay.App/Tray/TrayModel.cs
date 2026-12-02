@@ -24,6 +24,7 @@ public sealed class TrayModel : IDisposable
         nameof(MainViewModel.EpisodeDigits),
         nameof(MainViewModel.PercentDigits),
         nameof(MainViewModel.LastFailureDetail),
+        nameof(MainViewModel.ItemWord),
     ];
 
     private readonly MainViewModel _viewModel;
@@ -52,7 +53,8 @@ public sealed class TrayModel : IDisposable
     /// <summary>The stop item works during a run that is not already closing the window.</summary>
     public bool CanStopAfter { get; private set; }
 
-    public static string StopAfterTextFor(bool armed) => armed ? "Keep going" : "Stop after this episode";
+    /// <param name="item">What is on the tape: episode or film.</param>
+    public static string StopAfterTextFor(bool armed, string item = "episode") => armed ? "Keep going" : $"Stop after this {item}";
 
     /// <summary>Arms the stop, or takes it back when armed. The deck decides what that means.</summary>
     public void ToggleStopAfter() => _viewModel.ToggleStopAfterCommand.Execute(null);
@@ -75,7 +77,7 @@ public sealed class TrayModel : IDisposable
         {
             TrayState.Encoding => progress.Length > 0 ? $"{AppName}: {progress}" : $"{AppName}: encoding",
             TrayState.Paused => progress.Length > 0 ? $"{AppName}: paused at {progress}" : $"{AppName}: paused",
-            TrayState.Failed => failure.Length > 0 ? $"{AppName}: {failure}" : $"{AppName}: last episode failed",
+            TrayState.Failed => failure.Length > 0 ? $"{AppName}: {failure}" : $"{AppName}: last encode failed",
             _ => AppName,
         };
 
@@ -105,7 +107,7 @@ public sealed class TrayModel : IDisposable
         var episode = _viewModel.IsEncoding ? _viewModel.EpisodeDigits.Trim('-', ' ') : "";
         var percent = _viewModel.IsEncoding ? _viewModel.PercentDigits : "";
         var tooltip = TooltipFor(state, episode, percent, failure);
-        var stopAfter = StopAfterTextFor(_viewModel.IsStopArmed);
+        var stopAfter = StopAfterTextFor(_viewModel.IsStopArmed, _viewModel.ItemWord);
         var canStopAfter = _viewModel.ToggleStopAfterCommand.CanExecute(null);
         if (state == State && tooltip == Tooltip && stopAfter == StopAfterText && canStopAfter == CanStopAfter)
         {

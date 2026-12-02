@@ -1096,10 +1096,8 @@ public class MainViewModelTests
         Assert.Equal(new TimeOnly(6, 0), rig.Settings.EncodeWindowEnd);
         Assert.Equal("23:30", vm.WindowStartText);
         Assert.Equal("06:00", vm.WindowEndText);
-        Assert.Equal("23:30 – 06:00", vm.WindowText);
         Assert.Contains(nameof(MainViewModel.WindowStartText), changed);
         Assert.Contains(nameof(MainViewModel.WindowEndText), changed);
-        Assert.Contains(nameof(MainViewModel.WindowText), changed);
         Assert.Equal(saves + 3, rig.SettingsSaves);
 
         for (var i = 0; i < 8; i++)
