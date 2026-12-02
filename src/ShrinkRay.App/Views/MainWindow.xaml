@@ -297,9 +297,6 @@
                                     <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="{Binding SortText}"
                                             Command="{Binding ToggleSortCommand}" AutomationProperties.Name="{Binding SortName}"
                                             ToolTip="{Binding SortName}" />
-                                    <!-- Names the number column, which follows the sort -->
-                                    <sr:TrackedText DockPanel.Dock="Right" Style="{StaticResource SR.Silk}" FontSize="11" Text="{Binding ColumnHeading}"
-                                                    VerticalAlignment="Center" Margin="0,0,12,0" />
                                     <!-- With a film library set, the heading becomes a TV and Film switch. The tape and the run stay as they are. -->
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <sr:TrackedText Style="{StaticResource SR.Silk}" Text="{Binding LibraryHeading}" VerticalAlignment="Center"
@@ -314,10 +311,6 @@
                                         </StackPanel>
                                     </StackPanel>
                                 </DockPanel>
-                                <!-- Queues every listed show or film behind what is queued already -->
-                                <Button DockPanel.Dock="Bottom" Style="{StaticResource TextKey}" HorizontalAlignment="Right" Margin="0,8,0,0"
-                                        Content="{Binding QueueAllText}" Command="{Binding QueueAllCommand}"
-                                        AutomationProperties.Name="{Binding QueueAllText}" />
                                 <sr:CrtPanel CornerRadius="24" Padding="6,14,6,10" TubeShadow="50">
                                     <DockPanel>
                                         <!-- Type part of a name to narrow the list. Escape clears it. -->
@@ -757,8 +750,8 @@
                             <sr:TrackedText Grid.Row="4" Style="{StaticResource SR.Silk}" Text="Encode window" VerticalAlignment="Center" />
                             <ToggleButton Grid.Row="4" Grid.Column="1" Style="{StaticResource SR.ToggleSwitch}" Margin="0,6" HorizontalAlignment="Left"
                                           IsChecked="{Binding EncodeWindowEnabled}" IsEnabled="{Binding CanEditSettings}"
-                                          AutomationProperties.Name="Only start episodes inside the encode window">
-                                <TextBlock><Run Text="Only start episodes during " /><Run Text="{Binding WindowText, Mode=OneWay}" /></TextBlock>
+                                          AutomationProperties.Name="Start encodes only inside the encode window">
+                                <TextBlock><Run Text="Start encodes only between " /><Run Text="{Binding WindowStartText, Mode=OneWay}" /><Run Text=" and " /><Run Text="{Binding WindowEndText, Mode=OneWay}" /></TextBlock>
                             </ToggleButton>
 
                             <!-- The times only matter while the window is on -->

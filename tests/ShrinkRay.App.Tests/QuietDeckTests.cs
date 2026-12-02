@@ -20,16 +20,16 @@ public class QuietDeckTests
     }
 
     [Fact]
-    public async Task The_library_column_says_what_its_number_is_and_follows_the_sort()
+    public async Task The_sort_key_says_what_the_library_number_is_and_follows_the_sort()
     {
         var rig = new DeckRig();
         rig.Add("Quiet", 1, 1);
         var vm = await rig.StartedWith("Quiet");
-        Assert.Equal("Size GB", vm.ColumnHeading);
+        Assert.Contains("each size in GB", vm.SortName);
 
         vm.ToggleSortCommand.Execute(null);
 
-        Assert.Equal("Saves GB", vm.ColumnHeading);
+        Assert.Contains("would save, in GB", vm.SortName);
     }
 
     [Fact]

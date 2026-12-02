@@ -1212,7 +1212,6 @@ public sealed partial class MainViewModel
         ChooseLibraryCommand.Refresh();
         ChooseFilmLibraryCommand.Refresh();
         ClearFilmLibraryCommand.Refresh();
-        QueueAllCommand.Refresh();
         ChooseScratchCommand.Refresh();
         RescanCommand.Refresh();
         RunSetupAgainCommand.Refresh();
@@ -1352,5 +1351,5 @@ public sealed partial class MainViewModel
         Raise(nameof(LifetimeSavedBytes), nameof(LifetimeSavedDigits), nameof(LifetimeSavedUnit), nameof(LifetimeSavedName));
 
     private void RefreshWindow() =>
-        Raise(nameof(WindowText), nameof(EncodeWindowEnabled), nameof(WindowStartText), nameof(WindowEndText));
+        Raise(nameof(EncodeWindowEnabled), nameof(WindowStartText), nameof(WindowEndText));
 }

@@ -24,12 +24,6 @@ public sealed partial class MainViewModel
     /// <summary>The queued shows' and films' keys (see <see cref="ShowScan.Key"/>), next first.</summary>
     public IReadOnlyList<string> QueuedShows => _showQueue.Items;
 
-    /// <summary>Queues every show or film the library list holds, in its order, behind what is already queued.</summary>
-    public RelayCommand QueueAllCommand { get; private set; } = null!;
-
-    /// <summary>The queue-all key's words, which follow the library on show.</summary>
-    public string QueueAllText => IsFilmMode ? "Queue all films" : "Queue all shows";
-
     public bool HasQueue => _showQueue.Count > 0;
 
     /// <summary>The line on monitor A about what runs after this show. Empty when nothing is queued.</summary>
@@ -107,26 +101,6 @@ public sealed partial class MainViewModel
         SaveQueue();
     }
 
-    /// <summary>Puts every listed show or film in the queue, in the list's order. The one on the tape is left out while it runs.</summary>
-    private void QueueAll()
-    {
-        var added = false;
-        foreach (var row in VisibleShows.ToList())
-        {
-            if (CanQueue(row.Key) && !(IsEncoding && row.IsLoaded))
-            {
-                added |= _showQueue.Add(row.Key);
-            }
-        }
-
-        if (added)
-        {
-            SaveQueue();
-        }
-    }
-
-    private bool CanQueueAll => !IsDeckHeld && VisibleShows.Any(r => !_showQueue.Contains(r.Key) && !(IsEncoding && r.IsLoaded));
-
     private void SaveQueue()
     {
         _prefs = _prefs with { Queue = _showQueue.Items };
@@ -168,7 +142,6 @@ public sealed partial class MainViewModel
             nameof(QueueKeyText), nameof(ShowLeftDetail));
         RaiseRunLeft();
         ToggleQueueCommand.Refresh();
-        QueueAllCommand.Refresh();
     }
 
     // ---- A run through the queue ----

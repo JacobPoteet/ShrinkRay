@@ -149,9 +149,8 @@ public sealed partial class MainViewModel
         }
 
         Raise(nameof(LibraryMode), nameof(IsFilmMode), nameof(IsTvMode), nameof(LibraryHeading), nameof(LibraryListName),
-            nameof(QueueAllText), nameof(LibraryTooltip));
+            nameof(LibraryTooltip));
         Arrange();
-        QueueAllCommand.Refresh();
     }
 
     /// <summary>Part of a show's name; the list holds only the shows that carry it.</summary>
@@ -173,12 +172,10 @@ public sealed partial class MainViewModel
     /// <summary>The sort key's text: the order the list is in.</summary>
     public string SortText => SortBySavings ? "Most to save" : "A to Z";
 
-    /// <summary>What the number beside each show is, so the column never goes unlabelled.</summary>
-    public string ColumnHeading => SortBySavings ? "Saves GB" : "Size GB";
-
+    /// <summary>The sort key's tooltip, which also names the number beside each row.</summary>
     public string SortName => SortBySavings
-        ? "Listed by what they would save. List by name instead"
-        : "Listed by name. List by what they would save instead";
+        ? "Listed by what they would save, in GB. List by name instead"
+        : "Listed by name, with each size in GB. List by what they would save instead";
 
     private void CreateLibraryCommands()
     {
@@ -186,14 +183,12 @@ public sealed partial class MainViewModel
         {
             _prefs = _prefs with { SortBySavings = !_prefs.SortBySavings };
             SavePreferences();
-            Raise(nameof(SortBySavings), nameof(SortText), nameof(SortName), nameof(ColumnHeading));
+            Raise(nameof(SortBySavings), nameof(SortText), nameof(SortName));
             RefreshShowDetails();
         });
         ClearSearchCommand = new RelayCommand(() => Search = "", () => _search.Length > 0);
         ShowTvCommand = new RelayCommand(() => SetLibraryMode(LibraryKind.Tv));
-        ShowFilmsCommand = new RelayCommand(() => SetLibraryMode(LibraryKind.Film), () => _settings.HasFilmLibrary);
-        QueueAllCommand = new RelayCommand(QueueAll, () => CanQueueAll);
-    }
+        ShowFilmsCommand = new RelayCommand(() => SetLibraryMode(LibraryKind.Film), () => _settings.HasFilmLibrary);    }
 
     /// <summary>Learns the size estimates again, after the ledger or the library changed.</summary>
     private void LearnSizes() => _sizes = SizeModel.From(_s.Ledger.All(), _settings.LibraryRoot, _settings.FilmLibraryRoot);
@@ -238,6 +233,5 @@ public sealed partial class MainViewModel
         }
 
         Raise(nameof(MonitorMessage));
-        QueueAllCommand?.Refresh();
     }
 }

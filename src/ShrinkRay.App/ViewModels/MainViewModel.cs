@@ -637,9 +637,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- Encode window ----
 
-    public string WindowText => string.Create(CultureInfo.InvariantCulture,
-        $"{_settings.EncodeWindowStart:HH\\:mm} – {_settings.EncodeWindowEnd:HH\\:mm}");
-
     /// <summary>The window's opening time, as the service panel's readout shows it.</summary>
     public string WindowStartText => _settings.EncodeWindowStart.ToString("HH:mm", CultureInfo.InvariantCulture);
 

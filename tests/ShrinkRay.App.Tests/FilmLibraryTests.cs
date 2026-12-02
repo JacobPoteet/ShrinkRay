@@ -183,19 +183,20 @@ public class FilmLibraryTests
     }
 
     [Fact]
-    public async Task Queue_all_queues_every_listed_film_and_runs_them_after_the_tape()
+    public async Task Queued_films_run_after_the_tape()
     {
         var rig = Library();
         var vm = await StartedAsync(rig, new DeckPreferences { LastShow = "Scrubs" });
         vm.IsFilmMode = true;
-        Assert.Equal("Queue all films", vm.QueueAllText);
 
-        vm.QueueAllCommand.Execute(null);
+        foreach (var row in vm.VisibleShows.ToList())
+        {
+            row.QueueCommand!.Execute(null);
+        }
 
         Assert.Equal(["film:Alien (1979)", "film:Collateral (2004)", "film:Heat (1995)"], vm.QueuedShows);
         Assert.StartsWith("QUEUE 3 FILMS", vm.QueueLine);
         Assert.Equal("1. Alien (1979)\n2. Collateral (2004)\n3. Heat (1995)", vm.QueueDetail);
-        Assert.False(vm.QueueAllCommand.CanExecute(null));
         Assert.Equal("Scrubs", vm.LoadedName);
 
         vm.EncodeCommand.Execute(null);
@@ -206,18 +207,6 @@ public class FilmLibraryTests
             rig.Runner.Ran);
         Assert.Empty(vm.QueuedShows);
         Assert.Equal("Heat (1995)", vm.LoadedName);
-    }
-
-    [Fact]
-    public async Task Queue_all_follows_the_search()
-    {
-        var vm = await StartedAsync(Library());
-        vm.IsFilmMode = true;
-        vm.Search = "heat";
-
-        vm.QueueAllCommand.Execute(null);
-
-        Assert.Equal(["film:Heat (1995)"], vm.QueuedShows);
     }
 
     [Fact]
