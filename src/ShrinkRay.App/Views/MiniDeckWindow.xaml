@@ -84,7 +84,7 @@
                             <sr:SevenSegmentDisplay Text="{Binding PercentDigits}" DigitHeight="24" Spacing="3" Glow="True" />
                             <sr:TrackedText Style="{StaticResource Unit}" Text="%" />
                         </StackPanel>
-                        <sr:TrackedText Style="{StaticResource PlateLabel}" Text="Episode" Margin="0,5,0,0" />
+                        <sr:TrackedText Style="{StaticResource PlateLabel}" Text="{Binding ProgressPlate}" Margin="0,5,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" AutomationProperties.Name="{Binding RunLeftName}" ToolTip="{Binding RunLeftDetail}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

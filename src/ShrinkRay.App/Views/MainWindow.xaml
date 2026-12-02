@@ -429,10 +429,10 @@
                                             AutomationProperties.Name="{Binding EpisodeCounterName}">
                                 <DockPanel>
                                     <DockPanel DockPanel.Dock="Bottom" Margin="0,5,0,0">
-                                        <sr:TrackedText DockPanel.Dock="Left" Style="{StaticResource PlateLabel}" Text="Episode" VerticalAlignment="Center" />
+                                        <sr:TrackedText DockPanel.Dock="Left" Style="{StaticResource PlateLabel}" Text="{Binding ProgressPlate}" VerticalAlignment="Center" />
                                         <Border Style="{StaticResource SR.LedSlot}" Padding="2" Margin="12,0,0,0" VerticalAlignment="Center">
                                             <sr:LedBar Fraction="{Binding EpisodeFraction}" Segments="28" Height="6" Gap="2" Glow="True"
-                                                       AutomationProperties.Name="Episode progress" />
+                                                       AutomationProperties.Name="Progress" />
                                         </Border>
                                     </DockPanel>
                                     <!-- Speed and tape position, small beside the percent -->
@@ -505,7 +505,7 @@
                                               Command="{Binding StopCommand}" Click="OnLatchClick"
                                               AutomationProperties.Name="{Binding StopKeyName}" ToolTip="{Binding StopKeyName}" />
                             <sr:PianoKey Grid.Column="6" Label="Skip" MinWidth="0" VerticalAlignment="Top" Icon="{StaticResource SR.Icon.Skip}"
-                                         Command="{Binding SkipCommand}" AutomationProperties.Name="Skip this episode" ToolTip="Skip this episode" />
+                                         Command="{Binding SkipCommand}" AutomationProperties.Name="{Binding SkipName}" ToolTip="{Binding SkipName}" />
                         </Grid>
 
                         <!-- Tour: the Encode key -->
@@ -903,10 +903,10 @@
                                     Visibility="{Binding IsCloseConfirmOpen, Converter={StaticResource Visible}}">
                             <sr:PianoKey x:Name="KeepRunningKey" Label="Keep running" MinWidth="150" Width="150"
                                          Command="{Binding CancelCloseCommand}" AutomationProperties.Name="Keep running and leave ShrinkRay open" />
-                            <sr:PianoKey Label="Close after this episode" MinWidth="220" Width="220" Margin="14,0,0,0"
+                            <sr:PianoKey Label="{Binding CloseAfterLabel}" MinWidth="220" Width="220" Margin="14,0,0,0"
                                          Visibility="{Binding CanCloseAfterEpisode, Converter={StaticResource Visible}}"
                                          Command="{Binding CloseAfterEpisodeCommand}"
-                                         AutomationProperties.Name="Let this episode finish, then close ShrinkRay" />
+                                         AutomationProperties.Name="{Binding CloseAfterName}" />
                             <sr:PianoKey Label="{Binding CloseKeyLabel}" MinWidth="150" Width="150" Margin="14,0,0,0"
                                          Command="{Binding ConfirmCloseCommand}" AutomationProperties.Name="{Binding CloseKeyLabel}" />
                         </StackPanel>

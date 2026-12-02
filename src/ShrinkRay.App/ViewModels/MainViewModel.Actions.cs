@@ -456,8 +456,8 @@ public sealed partial class MainViewModel
             }
         }
 
-        Raise(nameof(IsFilmShown), nameof(FilmSpec), nameof(TrackCodeHeading), nameof(TracksName),
-            nameof(ShowLeftLabel), nameof(SavedHereLabel), nameof(SizeWhenDoneLabel));
+        Raise(nameof(IsFilmShown), nameof(FilmSpec), nameof(TrackCodeHeading), nameof(TracksName));
+        RaiseItemWords();
 
         var first = preferSeason is { } p && Seasons.Any(c => c.Number == p)
             ? p
@@ -1159,6 +1159,7 @@ public sealed partial class MainViewModel
         Raise(nameof(LabelTitle), nameof(LabelEpisode), nameof(LabelEpisodeTitle), nameof(EstimateText), nameof(Cq), nameof(CqCaption),
             nameof(SavedGigabytes), nameof(SavedDigits), nameof(SizeCaption), nameof(SizeBeforeText), nameof(SizeAfterText), nameof(AfterFraction),
             nameof(HasCqOverride), nameof(RecommendedCqIndex), nameof(LastFailureText), nameof(LastFailureDetail));
+        RaiseItemWords();
         RefreshReadouts();
     }
 
@@ -1237,7 +1238,7 @@ public sealed partial class MainViewModel
         }
         else if (_isClosing && _queue is not null)
         {
-            RunLamp.Show(IsFinishingSwap ? "Finishing swap" : _isStopArmed ? "Last episode" : "Stopping", LampState.Active, blink: true);
+            RunLamp.Show(IsFinishingSwap ? "Finishing swap" : _isStopArmed ? $"Last {ItemWord}" : "Stopping", LampState.Active, blink: true);
         }
         else if (state == QueueState.Paused)
         {
@@ -1249,7 +1250,7 @@ public sealed partial class MainViewModel
         }
         else if (_isStopArmed && _queue is not null)
         {
-            RunLamp.Show("Last episode", LampState.Active, blink: true);
+            RunLamp.Show($"Last {ItemWord}", LampState.Active, blink: true);
         }
         else if (_flow.IsCard)
         {

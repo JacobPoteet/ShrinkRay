@@ -479,7 +479,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The episode counter's tooltip: which episode and step, and the speed and tape time the counter left off.</summary>
     public string EpisodeDetail => _current is null
-        ? "Percent of the current episode"
+        ? $"Percent of the current {ItemWord}"
         : $"{EpisodeDigits}, {StepText}, {FpsDigits.Trim()} frames per second, {TapeTimeDigits.Trim()} {TapeTotalText}";
 
     private string StepText => _phase is EpisodePhase.Copying or EpisodePhase.Encoding or EpisodePhase.Verifying or EpisodePhase.Uploading
@@ -487,8 +487,8 @@ public sealed partial class MainViewModel : ObservableObject
         : Phase.ToLowerInvariant();
 
     public string EpisodeCounterName => _holding
-        ? "Episode done"
-        : _current is null ? "No episode running" : $"Episode {PercentDigits.Trim()} percent";
+        ? $"{ProgressPlate} done"
+        : _current is null ? $"No {ItemWord} running" : $"{ProgressPlate} {PercentDigits.Trim()} percent";
 
     /// <summary>The LED bar under the episode counter: the same 0 to 1 the percent reads.</summary>
     public double EpisodeFraction => _holding ? 1 : _overall;
@@ -504,7 +504,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string ShowLeftDetail => _loaded is null
         ? "Time left for the whole show"
-        : $"About {Format.Duration(TimeLeft).ToLowerInvariant()} left for {_tracks.Count(t => t.IsQueueable || t.Kind == TrackKind.Encoding)} episodes, copying and checking included, encoding at {Math.Round(SpeedFps)} frames per second"
+        : $"About {Format.Duration(TimeLeft).ToLowerInvariant()} left for {_tracks.Count(t => t.IsQueueable || t.Kind == TrackKind.Encoding)} {(_loaded.IsFilm ? "files" : "episodes")}, copying and checking included, encoding at {Math.Round(SpeedFps)} frames per second"
             + (HasQueue ? $". Then {QueueCount} queued, about {Format.Duration(QueueTime).ToLowerInvariant()}" : "");
 
     /// <summary>When the show should finish, by the clock, such as <c>DONE ~3:40 AM</c>. Only while encoding.</summary>

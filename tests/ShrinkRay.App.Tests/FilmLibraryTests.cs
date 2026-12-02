@@ -189,6 +189,35 @@ public class FilmLibraryTests
     }
 
     [Fact]
+    public async Task Stopping_a_film_talks_about_the_film()
+    {
+        var rig = Library();
+        var heat = FilmPath("Heat (1995)");
+        rig.Runner.Hold[heat] = new TaskCompletionSource();
+        var vm = await StartedAsync(rig, new DeckPreferences { LastShow = "film:Heat (1995)" });
+        vm.EncodeCommand.Execute(null);
+        await rig.Runner.WaitUntilHeldAsync();
+
+        vm.StopCommand.Execute(null);
+
+        Assert.Equal("After this film", vm.StopPrimaryLabel);
+        Assert.Equal("Stop after this film finishes", vm.StopPrimaryName);
+        Assert.StartsWith("Heat (1995) is part way through", vm.StopCardText);
+        Assert.Equal("Film", vm.ProgressPlate);
+        Assert.Equal("Skip this film", vm.SkipName);
+        Assert.Equal("Close after this film", vm.CloseAfterLabel);
+
+        vm.StopPrimaryCommand.Execute(null);
+
+        Assert.Equal("Last film", vm.StopCardHeading);
+        Assert.Equal("Last film", vm.RunLamp.Label);
+        Assert.Equal("Stopping after this film", vm.StopKeyName);
+
+        rig.Runner.Hold[heat].SetResult();
+        await vm.CurrentRun.WaitAsync(Timeout);
+    }
+
+    [Fact]
     public async Task The_quality_row_sets_a_film_override_and_the_film_default_clears_it()
     {
         var rig = Library();

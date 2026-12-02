@@ -36,7 +36,7 @@ public class TrayModelTests
         Assert.Equal("ShrinkRay: encoding", TrayModel.TooltipFor(TrayState.Encoding, "", "", ""));
         Assert.Equal("ShrinkRay: S01E02: Full decode reported errors",
             TrayModel.TooltipFor(TrayState.Failed, "", "", "S01E02: Full decode reported errors"));
-        Assert.Equal("ShrinkRay: last episode failed", TrayModel.TooltipFor(TrayState.Failed, "", "", ""));
+        Assert.Equal("ShrinkRay: last encode failed", TrayModel.TooltipFor(TrayState.Failed, "", "", ""));
     }
 
     [Fact]

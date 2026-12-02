@@ -95,6 +95,24 @@ public sealed partial class MainViewModel
     /// <summary>The footer's size bar label.</summary>
     public string SizeWhenDoneLabel => _loaded?.IsFilm == true ? "Film size when done" : "Show size when done";
 
+    /// <summary>What one item on the tape is, in the deck's words: an episode, or a film.</summary>
+    public string ItemWord => _loaded?.IsFilm == true ? "film" : "episode";
+
+    /// <summary>The plate on the progress counter.</summary>
+    public string ProgressPlate => _loaded?.IsFilm == true ? "Film" : "Episode";
+
+    public string SkipName => $"Skip this {ItemWord}";
+
+    public string CloseAfterLabel => $"Close after this {ItemWord}";
+
+    public string CloseAfterName => $"Let this {ItemWord} finish, then close ShrinkRay";
+
+    /// <summary>The item running, as the cards name it: S01E04 for an episode, the film's name for a film.</summary>
+    private string? CurrentName => _current is null ? null : _loaded?.IsFilm == true ? _current.Title : _current.Code;
+
+    private void RaiseItemWords() => Raise(nameof(ItemWord), nameof(ProgressPlate), nameof(SkipName), nameof(CloseAfterLabel),
+        nameof(CloseAfterName), nameof(ShowLeftLabel), nameof(SavedHereLabel), nameof(SizeWhenDoneLabel));
+
     /// <summary>The track list's name for screen readers.</summary>
     public string TracksName => IsFilmShown ? "Versions of this film" : "Episodes in this season";
 
