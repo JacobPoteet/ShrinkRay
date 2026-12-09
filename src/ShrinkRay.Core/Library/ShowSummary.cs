@@ -148,6 +148,8 @@ public sealed record ShowSummary(
     {
         "h264" => "H.264",
         "hevc" => "HEVC",
+        "mpeg2video" => "MPEG-2",
+        "vc1" => "VC-1",
         "" => "UNKNOWN",
         var other => other.ToUpperInvariant(),
     };

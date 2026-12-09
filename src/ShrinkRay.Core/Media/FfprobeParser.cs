@@ -131,6 +131,7 @@ public static class FfprobeParser
             Height = (int?)GetLong(stream, "height"),
             PixelFormat = GetString(stream, "pix_fmt"),
             ColorTransfer = GetString(stream, "color_transfer"),
+            FieldOrder = GetString(stream, "field_order"),
             FrameRate = GetRate(stream, "avg_frame_rate") ?? GetRate(stream, "r_frame_rate"),
             Channels = (int?)GetLong(stream, "channels"),
             Language = GetTag(tags, "language"),

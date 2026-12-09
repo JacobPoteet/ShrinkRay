@@ -35,8 +35,8 @@ internal sealed class MediaBuilder
         return this;
     }
 
-    public MediaBuilder Video(string codec = "h264", bool attachedPicture = false) =>
-        Add(new MediaStream { Type = StreamType.Video, CodecName = codec, Width = 1920, Height = 1080, IsAttachedPicture = attachedPicture });
+    public MediaBuilder Video(string codec = "h264", bool attachedPicture = false, string? fieldOrder = null) =>
+        Add(new MediaStream { Type = StreamType.Video, CodecName = codec, Width = 1920, Height = 1080, IsAttachedPicture = attachedPicture, FieldOrder = fieldOrder });
 
     public MediaBuilder Audio(string codec, int channels = 2, string? profile = null) =>
         Add(new MediaStream { Type = StreamType.Audio, CodecName = codec, Channels = channels, Profile = profile });

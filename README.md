@@ -1,6 +1,6 @@
 # ShrinkRay
 
-A Windows desktop app that re-encodes a Plex TV library, and optionally a film library, from H.264 to H.265 on an NVIDIA GPU. It writes each new file back under the original filename, so Plex keeps your metadata and watch history.
+A Windows desktop app that re-encodes a Plex TV library, and optionally a film library, from H.264, MPEG-2 or VC-1 to H.265 on an NVIDIA GPU. It writes each new file back under the original filename, so Plex keeps your metadata and watch history.
 
 The [project page](https://jacobpoteet.github.io/ShrinkRay/) shows the deck at work, the system design, the crash-safe swap, the quality test behind the default setting, and the design. Its source is in `docs/`.
 
@@ -27,10 +27,10 @@ powershell -ExecutionPolicy Bypass -File tools/install-local.ps1
 ## How it works
 
 - The first start walks you through setup on the deck: it checks for the tools, asks for your library and a scratch folder, asks whether to replace originals or keep them for a trial, gives a three-stop tour, and stops after one episode so you can check it.
-- Choose a library folder, local or on a mapped network share, or drop a show folder on the window. Monitor A lists the shows that still have H.264 episodes.
+- Choose a library folder, local or on a mapped network share, or drop a show folder on the window. Monitor A lists the shows that still have H.264, MPEG-2 or VC-1 episodes.
 - Find a show by typing part of its name, or list the shows that would save the most first. Size estimates learn from the episodes ShrinkRay has already replaced.
 - Pick a show, set its quality in Setup if the recommended CQ is not what you want, and press Encode. ShrinkRay probes every file first, skips anything already in HEVC, and estimates the space you'll get back.
-- HandBrakeCLI encodes each episode with NVENC in a local scratch folder. ShrinkRay checks duration, streams and a full decode, and replaces the original only when every check passes and the file shrinks by at least 15 percent. If the file in your library changed in the meantime, it stays as it is.
+- HandBrakeCLI encodes each episode with NVENC in a local scratch folder. Interlaced video, such as a 1080i MPEG-2 rip, goes through HandBrake's decomb on the frames it finds combed. ShrinkRay checks duration, streams and a full decode, and replaces the original only when every check passes and the file shrinks by at least 15 percent. If the file in your library changed in the meantime, it stays as it is.
 - Line up more shows behind the one in the deck with **Add to queue**, or by right-clicking a show in the library. The queue is saved, and each show can have its own quality.
 - Add a film library under **Films** in the service panel, laid out the Plex way: one folder per film, such as `Films\Example Film (1999)\Example Film (1999).mkv`, or loose files at the root. A TV and Film switch then sits over the library list. Each film is one row, and its versions and parts list on the track card, with trailers and other extras left out. Films start at CQ 26 rather than 28, and H.264 with HDR is left alone.
 - A run stops itself after three failures in a row, or before an episode your scratch disk has no room for. Windows notifies you when a run ends.

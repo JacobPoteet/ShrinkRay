@@ -99,6 +99,24 @@ public class EligibilityTests
         Assert.Equal(SkipReason.NoVideoStream, Eligibility.Evaluate(info).Reason);
     }
 
+    [Theory]
+    [InlineData("mpeg2video")]
+    [InlineData("vc1")]
+    [InlineData("VC1")]
+    public void Older_blu_ray_codecs_are_eligible(string codec)
+    {
+        var result = Eligibility.Evaluate(MediaBuilder.Mkv().Video(codec).Build());
+
+        Assert.True(result.IsEligible);
+        Assert.Equal(ContainerKind.Mkv, result.Container);
+    }
+
+    [Fact]
+    public void Interlaced_mpeg2_fixture_is_eligible()
+    {
+        Assert.True(Eligibility.Evaluate(Fixtures.Probe("mkv_mpeg2_interlaced")).IsEligible);
+    }
+
     [Fact]
     public void Other_video_codecs_are_skipped()
     {

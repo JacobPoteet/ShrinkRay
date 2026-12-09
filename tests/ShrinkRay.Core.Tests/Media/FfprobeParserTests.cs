@@ -32,6 +32,30 @@ public class FfprobeParserTests
     }
 
     [Fact]
+    public void Parses_field_order()
+    {
+        var interlaced = Assert.Single(Fixtures.Probe("mkv_mpeg2_interlaced").VideoStreams);
+        var progressive = Assert.Single(Fixtures.Probe("mkv_h264_fonts").VideoStreams);
+
+        Assert.Equal("tb", interlaced.FieldOrder);
+        Assert.True(interlaced.IsInterlaced);
+        Assert.False(progressive.IsInterlaced);
+    }
+
+    [Theory]
+    [InlineData("tt", true)]
+    [InlineData("bb", true)]
+    [InlineData("tb", true)]
+    [InlineData("bt", true)]
+    [InlineData("progressive", false)]
+    [InlineData("unknown", false)]
+    [InlineData(null, false)]
+    public void Only_a_field_pair_order_reads_as_interlaced(string? fieldOrder, bool interlaced)
+    {
+        Assert.Equal(interlaced, new MediaStream { FieldOrder = fieldOrder }.IsInterlaced);
+    }
+
+    [Fact]
     public void Parses_frame_rate_fraction()
     {
         var video = Assert.Single(Fixtures.Probe("mkv_h264_fonts").VideoStreams);

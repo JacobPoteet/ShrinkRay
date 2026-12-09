@@ -183,6 +183,20 @@ public class LibraryScannerTests
         }
     }
 
+    [Theory]
+    [InlineData("mpeg2video", "Unsupported video codec (mpeg2video)", false)]
+    [InlineData("vc1", "Unsupported video codec (vc1)", false)]
+    [InlineData("mpeg4", "Unsupported video codec (mpeg4)", true)]
+    [InlineData("mpeg2video", "Unsupported container", true)]
+    public void A_cached_skip_of_a_codec_now_encoded_is_stale(string codec, string skip, bool kept)
+    {
+        var cache = new ProbeCache();
+        var stamp = new FileStamp(100, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        cache.Put(@"X:\Films\A.mkv", new CachedProbe(stamp.Size, stamp.LastWriteUtc, codec, false, skip, 6840, 23.976));
+
+        Assert.Equal(kept, cache.Get(@"X:\Films\A.mkv", stamp) is not null);
+    }
+
     [Fact]
     public void A_corrupt_cache_file_loads_empty()
     {
