@@ -63,6 +63,15 @@ public static class EncodePlanner
             "--crop", "0:0:0:0",
         };
 
+        // NVENC writes progressive HEVC, so interlaced fields would come out as combed frames, and
+        // a full decode of that file still passes. Comb detection limits decomb to the frames that
+        // show combing, the way HandBrake's own presets run it.
+        if (source.VideoStreams.FirstOrDefault()?.IsInterlaced == true)
+        {
+            args.Add("--comb-detect");
+            args.Add("--decomb");
+        }
+
         if (audio.Count > 0)
         {
             args.Add("--audio");

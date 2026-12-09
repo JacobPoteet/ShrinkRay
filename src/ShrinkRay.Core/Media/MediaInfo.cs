@@ -28,6 +28,13 @@ public sealed record MediaStream
     public bool IsHdr => ColorTransfer is { } t
         && (t.Equals("smpte2084", StringComparison.OrdinalIgnoreCase) || t.Equals("arib-std-b67", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>ffprobe's <c>field_order</c>: <c>progressive</c>, or <c>tt</c>, <c>bb</c>, <c>tb</c>
+    /// or <c>bt</c> for interlaced video. Absent when the decoder could not tell.</summary>
+    public string? FieldOrder { get; init; }
+
+    /// <summary>True when ffprobe reports an interlaced field order.</summary>
+    public bool IsInterlaced => FieldOrder is "tt" or "bb" or "tb" or "bt";
+
     /// <summary>Average frames per second, from <c>avg_frame_rate</c> or else <c>r_frame_rate</c>.</summary>
     public double? FrameRate { get; init; }
     public int? Channels { get; init; }

@@ -35,6 +35,28 @@ public class EncodePlannerTests
     }
 
     [Fact]
+    public void Interlaced_source_is_decombed()
+    {
+        var source = MediaBuilder.Mkv().Video(fieldOrder: "tt").Build();
+        var args = EncodePlanner.Build(source, "in.mkv", "out.mkv", Defaults).Arguments;
+
+        Assert.Contains("--comb-detect", args);
+        Assert.Contains("--decomb", args);
+    }
+
+    [Theory]
+    [InlineData("progressive")]
+    [InlineData(null)]
+    public void Progressive_source_gets_no_filter(string? fieldOrder)
+    {
+        var source = MediaBuilder.Mkv().Video(fieldOrder: fieldOrder).Build();
+        var args = EncodePlanner.Build(source, "in.mkv", "out.mkv", Defaults).Arguments;
+
+        Assert.DoesNotContain("--comb-detect", args);
+        Assert.DoesNotContain("--decomb", args);
+    }
+
+    [Fact]
     public void Frame_rate_is_left_to_the_source()
     {
         var args = EncodePlanner.Build(Fixtures.Probe("mkv_h264_fonts"), "in.mkv", "out.mkv", Defaults).Arguments;
