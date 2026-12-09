@@ -5,8 +5,8 @@ Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to l
 
 ## What this is
 
-ShrinkRay is a Windows desktop app that re-encodes a Plex TV library from H.264 to H.265
-with HandBrakeCLI and NVIDIA NVENC, and an optional film library beside it. It swaps each new
+ShrinkRay is a Windows desktop app that re-encodes a Plex TV library from H.264, MPEG-2 or
+VC-1 to H.265 with HandBrakeCLI and NVIDIA NVENC, and an optional film library beside it. It swaps each new
 file in under the original filename so Plex keeps its metadata and watch history. The user picks
 one show or film at a time: a show folder with season subfolders, or a film folder (or loose file)
 under the film library root.
