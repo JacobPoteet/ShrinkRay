@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ShrinkRay.Core.Media;
 
 namespace ShrinkRay.Core.Library;
 
@@ -37,16 +38,28 @@ public sealed class ProbeCache
         }
     }
 
-    /// <summary>The cached probe for <paramref name="path"/>, or null when missing or stale.</summary>
+    /// <summary>
+    /// The cached probe for <paramref name="path"/>, or null when missing or stale. An entry
+    /// that skipped a codec ShrinkRay now encodes counts as stale, so the next scan judges the
+    /// file again instead of reading the old skip from the cache.
+    /// </summary>
     public CachedProbe? Get(string path, FileStamp stamp)
     {
         lock (_gate)
         {
-            return _entries.TryGetValue(path, out var entry) && entry.Size == stamp.Size && entry.LastWriteUtc == stamp.LastWriteUtc
+            return _entries.TryGetValue(path, out var entry)
+                && entry.Size == stamp.Size
+                && entry.LastWriteUtc == stamp.LastWriteUtc
+                && !SkippedASourceCodec(entry)
                 ? entry
                 : null;
         }
     }
+
+    private static bool SkippedASourceCodec(CachedProbe entry) =>
+        !entry.IsEligible
+        && entry.SkipMessage.StartsWith("Unsupported video codec", StringComparison.Ordinal)
+        && Eligibility.IsSourceCodec(entry.VideoCodec);
 
     public void Put(string path, CachedProbe probe)
     {

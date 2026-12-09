@@ -31,6 +31,16 @@ public static class Eligibility
 {
     private static readonly string[] EfficientCodecs = ["hevc", "av1", "vp9"];
 
+    /// <summary>
+    /// The video codecs ShrinkRay re-encodes, as ffprobe names them. MPEG-2 and VC-1 come from
+    /// older Blu-ray rips and save more than H.264 does at the same CQ.
+    /// </summary>
+    public static readonly IReadOnlyList<string> SourceCodecs = ["h264", "mpeg2video", "vc1"];
+
+    /// <summary>True for a codec in <see cref="SourceCodecs"/>, in any case.</summary>
+    public static bool IsSourceCodec(string? codec) =>
+        codec is not null && SourceCodecs.Contains(codec.ToLowerInvariant());
+
     public static EligibilityResult Evaluate(MediaInfo info)
     {
         var video = info.VideoStreams.ToList();
@@ -51,7 +61,7 @@ public static class Eligibility
             return EligibilityResult.Skipped(SkipReason.UnsupportedContainer, "Unsupported container");
         }
 
-        if (codec != "h264")
+        if (!IsSourceCodec(codec))
         {
             var shown = codec.Length == 0 ? "unknown" : codec;
             return EligibilityResult.Skipped(SkipReason.UnsupportedVideoCodec, $"Unsupported video codec ({shown})", container);
@@ -64,7 +74,8 @@ public static class Eligibility
         }
 
         // The HDR metadata has to survive the encode for the picture to look right, and nothing
-        // here checks that it did. H.264 HDR is rare enough to leave alone.
+        // here checks that it did. H.264 HDR is rare enough to leave alone, and MPEG-2 and VC-1
+        // carry none.
         if (video[0].IsHdr)
         {
             return EligibilityResult.Skipped(SkipReason.HdrVideo, "HDR H.264, left as it is", container);

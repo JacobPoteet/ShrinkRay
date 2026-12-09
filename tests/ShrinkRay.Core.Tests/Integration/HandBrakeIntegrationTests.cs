@@ -114,6 +114,50 @@ public sealed class HandBrakeIntegrationTests : IDisposable
         Assert.True(result.Outcome == VerificationOutcome.Pass, string.Join("; ", result.Reasons));
     }
 
+    /// <summary>
+    /// A 1080i MPEG-2 clip, the shape of an older Blu-ray rip. A full decode passes even when the
+    /// fields come out combed, so ffmpeg's idet filter checks that the encode is progressive.
+    /// </summary>
+    [HandBrakeFact]
+    public async Task Encodes_an_interlaced_mpeg2_clip_to_progressive_hevc()
+    {
+        var source = Path.Combine(_folder, "Example Film (1999).mkv");
+        await Ffmpeg(
+            "-f", "lavfi", "-i", "testsrc2=duration=4:size=1920x1080:rate=60000/1001",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+            "-vf", "tinterlace=mode=interleave_top,setfield=tff",
+            "-c:v", "mpeg2video", "-b:v", "25M", "-maxrate", "40M", "-bufsize", "9M",
+            "-flags", "+ilme+ildct", "-alternate_scan", "1",
+            "-c:a", "ac3", "-b:a", "384k",
+            source);
+
+        var (sourceInfo, outputInfo, result) = await EncodeAndVerifyAsync(source);
+
+        Assert.True(Assert.Single(sourceInfo.VideoStreams).IsInterlaced);
+        Assert.Equal("hevc", Assert.Single(outputInfo.VideoStreams).CodecName);
+        Assert.True(result.Outcome == VerificationOutcome.Pass, string.Join("; ", result.Reasons));
+        var (interlaced, progressive) = await InterlaceCountsAsync(Path.Combine(_folder, "encoded.mkv"));
+        Assert.True(progressive > 0, "idet read no frames");
+        Assert.Equal(0, interlaced);
+    }
+
+    /// <summary>ffmpeg idet's multi-frame verdict: frames read as interlaced, and as progressive.</summary>
+    private async Task<(int Interlaced, int Progressive)> InterlaceCountsAsync(string path)
+    {
+        var result = await _runner.RunAsync(
+            new ProcessSpec(_settings.FfmpegPath, ["-hide_banner", "-nostdin", "-nostats", "-i", path, "-vf", "idet", "-an", "-f", "null", "-"]), CancellationToken.None);
+        Assert.True(result.ExitCode == 0, string.Join("\n", result.StandardErrorTail));
+        var line = result.StandardErrorTail.Last(l => l.Contains("Multi frame detection", StringComparison.Ordinal));
+        int Count(string label)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(line, label + @":\s*(\d+)");
+            Assert.True(match.Success, line);
+            return int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return (Count("TFF") + Count("BFF"), Count("Progressive"));
+    }
+
     private async Task<(MediaInfo Source, MediaInfo Output, VerificationResult Result)> EncodeAndVerifyAsync(string source)
     {
         var probe = new FfprobeMediaProbe(_runner, _settings.FfprobePath);

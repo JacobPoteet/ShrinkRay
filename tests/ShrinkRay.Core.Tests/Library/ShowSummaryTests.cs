@@ -19,6 +19,16 @@ public class ShowSummaryTests
     private static EpisodeStatus Classify(EpisodeRecord episode, SwapState? state = null, bool inLedger = false) =>
         EpisodeStatusRules.Classify(episode, state is { } s ? new JournalEntry(Decided, episode.Path, s) : null, inLedger, true);
 
+    [Theory]
+    [InlineData("h264", "H.264")]
+    [InlineData("mpeg2video", "MPEG-2")]
+    [InlineData("vc1", "VC-1")]
+    [InlineData("hevc", "HEVC")]
+    public void Codecs_print_the_way_a_disc_label_does(string codec, string shown)
+    {
+        Assert.Equal(shown, ShowSummary.CodecName(codec));
+    }
+
     [Fact]
     public void A_kept_original_stays_kept_while_the_same_file_holds_the_name()
     {
