@@ -1,7 +1,7 @@
 # ShrinkRay
 
-Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to land a PR,
-`/release` to cut one, bugs fixed when found. Deviations are listed at the end.
+Follows the workflow standard in the user CLAUDE.md: squash merges, `/release` to cut a release,
+bugs fixed when found. Deviations are listed at the end.
 
 ## What this is
 
@@ -41,9 +41,6 @@ Keep that clip out of the repo:
 ```powershell
 $env:SHRINKRAY_INTEGRATION = '1'; dotnet test ShrinkRay.sln -c Release --filter "FullyQualifiedName~Integration"
 ```
-
-CI (`.github/workflows/ci.yml`) checks that every embedded font has its license file, then
-builds and tests in Release on `windows-latest`.
 
 Open the theme gallery, one window with every control:
 
@@ -86,26 +83,13 @@ powershell -ExecutionPolicy Bypass -File tools/install-local.ps1
 It publishes Release into `%LOCALAPPDATA%\Programs\ShrinkRay`, adds a Start menu shortcut and
 records the commit in `install.txt` and the exe's version. It refuses while ShrinkRay is running,
 since an encode may be mid-swap, and never touches `%LOCALAPPDATA%\ShrinkRay`, where settings and
-the journal live. `gitview.toml` adds the Release build and test tasks and the install tasks to GitView,
-which guesses a run task for the app and the gallery on its own.
+the journal live.
 
 ## Architecture
 
 `src/ShrinkRay.Core` keeps logic pure and puts every process call and file operation behind
-an interface, so tests run against fakes. Folders match namespaces:
-
-| Folder | Holds |
-|---|---|
-| `Media` | `MediaInfo`, `FfprobeParser`, `Container` detection, `Eligibility` rules, `IMediaProbe`, `LibraryPlace` (which library a file is in) |
-| `Encode` | `EncodePlanner` (HandBrakeCLI arguments), `AudioPlanner`, `HandBrakeProgressParser`, `FontRestorePlanner` |
-| `Verification` | `OutputVerifier` (pass, keep original, or fail with reasons), `IDecodeChecker` |
-| `Swap` | `SwapJournal` state machine, `SwapExecutor`, `SwapRecovery`, `IFileSystem` |
-| `Settings` | `ShrinkRaySettings`, `SettingsStore` (`%LOCALAPPDATA%\ShrinkRay\settings.json`) |
-| `Setup` | `FirstRunFlow` (the first-run steps and their rules), `ScratchCheck`, `ToolInstall` |
-| `Processes` | `IProcessRunner`, `ProcessRunner`, `ProcessGate` (Pause), `ToolLocator`, and the ffprobe, HandBrakeCLI and ffmpeg wrappers |
-| `Pipeline` | `EpisodePipeline`, which runs one episode from probe to swap, and `EncodeQueue`, which runs a show's episodes one at a time |
-| `Library` | `LibraryScanner` and `ProbeCache`, `EpisodeName` and `FilmName` parsing, `ShowSummary` and episode status, `SizeEstimate` and the ledger-fed `SizeModel`, `ShrinkLedger` |
-| `Diagnostics` | `FileLog`, the app's `shrinkray.log`. It holds library paths, so it never leaves the machine |
+an interface, so tests run against fakes. Folders match namespaces. `Diagnostics/FileLog` writes
+`shrinkray.log`, which holds library paths, so it never leaves the machine.
 
 The swap journal is the part that protects the library. Keep these properties when you change it:
 
@@ -131,35 +115,9 @@ paths use drive letters such as `X:\TV`.
 
 ### App
 
-`src/ShrinkRay.App` is MVVM without a framework. `MainViewModel` holds the deck's state and
-talks to the engine only through `DeckServices`, so `tests/ShrinkRay.App.Tests` drives it
-against an in-memory library, a scripted episode runner and a fake gate. `Composition` wires
-the real services. Keep logic in Core or the view model; the window's code-behind handles
-chrome, drag and drop, the half-second tick and the power-on self-test only.
-
-The window stays at 1440 by 900, the size the deck is drawn for: no resize border, maximize key or
-snapping. Keep it that way and design for that one size. On a screen too small for it, `WindowFit`
-shrinks the window in the same shape and `DeckScaler` scales the deck to match.
-
-One copy runs per data folder. `SingleInstance` claims it before anything reads it, since a
-second copy's recovery would act on the first one's encode. A refused copy brings the first one
-forward and exits.
-
-A film is a `ShowScan` too, with `Kind` set to `Film` and its versions as season-0 episodes.
-The deck keys shows and films by `ShowScan.Key`: a show's folder name, or `film:` and the film's
-name, so a film and a show with one name never share a row, a queue place or a CQ. Old `deck.json`
-entries are bare show names and still read as TV. Recovery scans both library roots.
-
-Encode runs the show on the tape, then each show in the queue (`ShowQueue`, saved in
-`deck.json`). A queued show is read when its turn comes and gets its own settings snapshot and
-engine, so its CQ can change until then. The episode percent and Show left count every step,
-weighted by `PhaseRates`, which learn this machine's speeds and are saved in `rates.json`.
-
-Startup order matters: `StartAsync` runs journal recovery, then opens first-run setup or scans
-the library, and Encode stays off until recovery ends and while setup or its tour is up. Setup
-runs when settings name no library, or when it was quit before the originals choice. The trial
-run after it stops after one episode (`EncodeQueue.StopAfterFirst`). Each run takes a snapshot of the settings, so the Quality row and the
-service panel lock while an encode runs.
+`.claude/rules/app.md` covers the deck's architecture and loads with the App project. Two
+rules guard the library from there: one copy runs per data folder (`SingleInstance`), and journal
+recovery runs on startup before any encode.
 
 ### Theme
 
@@ -222,8 +180,7 @@ The app deletes originals on a live Plex library, so these hold everywhere:
 
 ## Documentation
 
-The wiki holds the spec, measured encode numbers and the Decision Log. Its path goes in the
-gitignored `.claude/wiki-path.local`.
+The wiki holds the spec, measured encode numbers and the Decision Log.
 
 ## Deviations from the standard
 
