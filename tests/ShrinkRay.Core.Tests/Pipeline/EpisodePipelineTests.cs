@@ -359,6 +359,7 @@ public class EpisodePipelineTests
 
         Assert.Equal(PipelineOutcome.Failed, result.Outcome);
         Assert.Contains("code 2", result.Message);
+        Assert.Same(rig.Encoder.Error, result.Error);
         Assert.Equal(OriginalBytes, rig.Fs.Read(Episode));
         Assert.Equal(SwapState.Failed, rig.Journal.CurrentState(Episode));
         Assert.DoesNotContain(rig.Fs.Files, f => f.StartsWith(Scratch, StringComparison.OrdinalIgnoreCase));

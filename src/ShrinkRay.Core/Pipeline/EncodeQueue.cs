@@ -458,7 +458,7 @@ public sealed class EncodeQueue
         }
         catch (Exception ex)
         {
-            var failed = new PipelineResult(PipelineOutcome.Failed, ex.Message);
+            var failed = new PipelineResult(PipelineOutcome.Failed, ex.Message) { Error = ex };
             Count(failed);
             EpisodeFinished?.Invoke(new EpisodeFinished(path, EpisodeEnd.Finished, failed));
             return true;

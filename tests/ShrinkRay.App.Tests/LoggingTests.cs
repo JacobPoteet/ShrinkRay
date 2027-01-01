@@ -1,6 +1,8 @@
 using ShrinkRay.App.Services;
+using ShrinkRay.Core.Diagnostics;
 using ShrinkRay.Core.Pipeline;
 using ShrinkRay.Core.Processes;
+using ShrinkRay.Core.Swap;
 
 namespace ShrinkRay.App.Tests;
 
@@ -23,6 +25,27 @@ public class LoggingTests
         Assert.Contains("Run: Scrubs, 1 to do, CQ 28, replacing originals", rig.Logged);
         Assert.Contains($"Failed: {first}\nHandBrakeCLI exited with code 3", rig.Logged);
         Assert.Contains("Run ended: 1 failed.", rig.Logged);
+    }
+
+    [Fact]
+    public async Task What_nobody_planned_for_is_reported_and_a_settled_file_is_not()
+    {
+        var rig = new DeckRig
+        {
+            RecoveryActions =
+            [
+                new RecoveryAction(@"X:\TV\a.mkv", RecoveryKind.RolledBack, "x"),
+                new RecoveryAction(@"X:\TV\b.mkv", RecoveryKind.NeedsReview, "x"),
+            ],
+        };
+        var first = rig.Add("Scrubs", 1, 1);
+        rig.Runner.Results[first] = new PipelineResult(PipelineOutcome.Failed, "x") { Error = new InvalidOperationException("x") };
+        var vm = await rig.StartedWith("Scrubs");
+
+        vm.EncodeCommand.Execute(null);
+        await vm.CurrentRun.WaitAsync(Timeout);
+
+        Assert.Equal([FaultKind.Review, FaultKind.Episode], rig.Reported.Where(f => f is not null).Select(f => f!.Kind));
     }
 
     [Theory]

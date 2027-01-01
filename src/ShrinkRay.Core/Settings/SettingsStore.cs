@@ -26,7 +26,8 @@ public static class SettingsStore
     public static string DefaultPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShrinkRay", "settings.json");
 
-    public static ShrinkRaySettings Load(string path)
+    /// <param name="onUnreadable">Told when the file is not JSON, since the defaults then stand in for it.</param>
+    public static ShrinkRaySettings Load(string path, Action<Exception>? onUnreadable = null)
     {
         try
         {
@@ -35,7 +36,7 @@ public static class SettingsStore
                 return new ShrinkRaySettings();
             }
 
-            return FromJson(File.ReadAllText(path));
+            return FromJson(File.ReadAllText(path), onUnreadable);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -57,15 +58,16 @@ public static class SettingsStore
         File.Move(temp, path, overwrite: true);
     }
 
-    public static ShrinkRaySettings FromJson(string json)
+    public static ShrinkRaySettings FromJson(string json, Action<Exception>? onUnreadable = null)
     {
         SettingsFile? file;
         try
         {
             file = JsonSerializer.Deserialize<SettingsFile>(json, Options);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            onUnreadable?.Invoke(ex);
             return new ShrinkRaySettings();
         }
 

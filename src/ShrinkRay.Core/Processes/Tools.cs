@@ -51,7 +51,7 @@ public sealed class FfprobeMediaProbe : IMediaProbe
         }
         catch (FormatException ex)
         {
-            throw new ExternalToolException($"ffprobe output for {path} could not be read: {ex.Message}", ex);
+            throw new ExternalToolException($"ffprobe output for {path} could not be read: {ex.Message}", ex) { Trouble = ToolTrouble.Unreadable, Tool = "ffprobe" };
         }
     }
 
@@ -93,7 +93,7 @@ public sealed class FfprobeMediaProbe : IMediaProbe
         }
         catch (FormatException ex)
         {
-            throw new ExternalToolException($"ffprobe frame data for {path} could not be read: {ex.Message}", ex);
+            throw new ExternalToolException($"ffprobe frame data for {path} could not be read: {ex.Message}", ex) { Trouble = ToolTrouble.Unreadable, Tool = "ffprobe" };
         }
     }
 }

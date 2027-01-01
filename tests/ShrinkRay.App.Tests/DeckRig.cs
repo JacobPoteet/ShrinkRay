@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using ShrinkRay.App.Services;
 using ShrinkRay.App.ViewModels;
+using ShrinkRay.Core.Diagnostics;
 using ShrinkRay.Core.Encode;
 using ShrinkRay.Core.Library;
 using ShrinkRay.Core.Media;
@@ -33,6 +34,7 @@ internal sealed class DeckRig
     public int SettingsSaves { get; private set; }
     public List<PhaseRates> SavedRates { get; } = [];
     public ConcurrentQueue<string> Logged { get; } = new();
+    public ConcurrentQueue<Fault?> Reported { get; } = new();
     public DeckPreferences? SavedPreferences { get; private set; }
     public IReadOnlyList<RecoveryAction> RecoveryActions { get; set; } = [];
     public string? PickedFolder { get; set; }
@@ -125,6 +127,7 @@ internal sealed class DeckRig
             SaveSettings = _ => SettingsSaves++,
             SaveRates = SavedRates.Add,
             Log = Logged.Enqueue,
+            Report = fault => Reported.Enqueue(fault),
             SavePreferences = p => SavedPreferences = p,
             ApplyTheme = (p, c) => Themes.Add((p, c)),
             ResolveTool = name => MissingTools.Contains(name) ? null : name,

@@ -1,5 +1,6 @@
 using ShrinkRay.App.Mvvm;
 using ShrinkRay.App.Services;
+using ShrinkRay.Core.Diagnostics;
 using ShrinkRay.Core.Encode;
 using ShrinkRay.Core.Library;
 using ShrinkRay.Core.Media;
@@ -44,6 +45,7 @@ public sealed partial class MainViewModel
             foreach (var action in actions)
             {
                 _s.Log($"Recovery, {action.Kind}: {action.Path}\n{action.Description}");
+                _s.Report(Fault.From(action));
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -51,6 +53,7 @@ public sealed partial class MainViewModel
             _recoveryFailed = true;
             Notice = "Recovery could not finish: " + ex.Message;
             _s.Log("Recovery could not finish: " + ex);
+            _s.Report(Fault.From(FaultKind.Recovery, ex));
         }
         finally
         {
@@ -1046,9 +1049,16 @@ public sealed partial class MainViewModel
         $"Run: {show}, {episodes} to do, CQ {_runCq}, {(_runSettings?.ReplaceOriginals == true ? "replacing originals" : "keeping originals")}"
         + (_runSettings?.KeepLosslessAudio == true ? ", keeping lossless audio" : ""));
 
-    private void LogEpisode(EpisodeFinished finished) => _s.Log(finished.Result is { } result
-        ? $"{result.Outcome}: {finished.Path}\n{result.Message}"
-        : $"{finished.End} from the deck: {finished.Path}");
+    private void LogEpisode(EpisodeFinished finished)
+    {
+        _s.Log(finished.Result is { } result
+            ? $"{result.Outcome}: {finished.Path}\n{result.Message}"
+            : $"{finished.End} from the deck: {finished.Path}");
+        if (finished.Result is not null)
+        {
+            _s.Report(Fault.From(finished.Path, finished.Result));
+        }
+    }
 
     private void ChooseScratch()
     {

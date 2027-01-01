@@ -22,7 +22,11 @@ public enum PipelineOutcome
 
 /// <param name="KeptEncodePath">The verified encode left in scratch because replacing originals is off.</param>
 public sealed record PipelineResult(
-    PipelineOutcome Outcome, string Message, VerificationResult? Verification = null, string? KeptEncodePath = null);
+    PipelineOutcome Outcome, string Message, VerificationResult? Verification = null, string? KeptEncodePath = null)
+{
+    /// <summary>The exception that failed it, for the error report.</summary>
+    public Exception? Error { get; init; }
+}
 
 /// <summary>Runs one episode end to end. <see cref="EpisodePipeline"/> is the real one.</summary>
 public interface IEpisodeRunner
@@ -113,7 +117,7 @@ public sealed class EpisodePipeline : IEpisodeRunner
         {
             SettleIfStillLocal(sourcePath, SwapState.Failed, ex.Message);
             RemoveWorkIfSettled(sourcePath, work);
-            return new PipelineResult(PipelineOutcome.Failed, ex.Message);
+            return new PipelineResult(PipelineOutcome.Failed, ex.Message) { Error = ex };
         }
     }
 
@@ -281,7 +285,7 @@ public sealed class EpisodePipeline : IEpisodeRunner
             // Only once the swap has settled the file. A rollback that failed leaves it mid-swap.
             RemoveWorkIfSettled(sourcePath, work);
             var outcome = swap.Outcome == SwapOutcome.SourceChanged ? PipelineOutcome.SourceChanged : PipelineOutcome.Failed;
-            return new PipelineResult(outcome, swap.Message ?? "Swap failed", verification);
+            return new PipelineResult(outcome, swap.Message ?? "Swap failed", verification) { Error = swap.Error };
         }
 
         TryDeleteWork(work);

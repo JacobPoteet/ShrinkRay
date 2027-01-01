@@ -25,6 +25,18 @@ public interface IProcessRunner
     Task<ProcessResult> RunAsync(ProcessSpec spec, CancellationToken cancellationToken);
 }
 
+/// <summary>How a tool let a caller down.</summary>
+public enum ToolTrouble
+{
+    Other,
+    Missing,
+    NotStarted,
+    Exited,
+
+    /// <summary>It ran, and its output was in no shape ShrinkRay knows.</summary>
+    Unreadable,
+}
+
 public sealed class ExternalToolException : Exception
 {
     public ExternalToolException(string message, Exception? inner = null)
@@ -32,16 +44,24 @@ public sealed class ExternalToolException : Exception
     {
     }
 
+    public ToolTrouble Trouble { get; init; }
+
+    /// <summary>One of the four tools' names, never a path.</summary>
+    public string Tool { get; init; } = "";
+
+    public int ExitCode { get; init; }
+
     public static ExternalToolException Exited(string tool, ProcessResult result)
     {
         var tail = result.StandardErrorTail.Count > 0 ? ": " + string.Join(" | ", result.StandardErrorTail.TakeLast(5)) : "";
-        return new ExternalToolException($"{tool} exited with code {result.ExitCode}{tail}");
+        return new ExternalToolException($"{tool} exited with code {result.ExitCode}{tail}") { Trouble = ToolTrouble.Exited, Tool = tool, ExitCode = result.ExitCode };
     }
 }
 
 public sealed class ProcessRunner : IProcessRunner
 {
     private const int StandardErrorTailLines = 40;
+    private static readonly string[] ToolNames = ["HandBrakeCLI", "ffmpeg", "ffprobe", "nvidia-smi"];
     private readonly ProcessGate? _gate;
     private readonly ChildProcessJob? _job;
 
@@ -78,7 +98,12 @@ public sealed class ProcessRunner : IProcessRunner
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            throw new ExternalToolException($"Could not start {spec.FileName}: {ex.Message}", ex);
+            // 2 and 3 are Windows' "file not found" and "path not found".
+            throw new ExternalToolException($"Could not start {spec.FileName}: {ex.Message}", ex)
+            {
+                Trouble = ex is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 } ? ToolTrouble.Missing : ToolTrouble.NotStarted,
+                Tool = ToolNames.FirstOrDefault(t => t.Equals(Path.GetFileNameWithoutExtension(spec.FileName), StringComparison.OrdinalIgnoreCase)) ?? "A tool",
+            };
         }
 
         // Assigned straight after the start, since Process cannot start one suspended. If

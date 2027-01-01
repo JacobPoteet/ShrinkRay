@@ -16,7 +16,7 @@ public static class Composition
 {
     /// <param name="settings">The loaded settings. Scans use its ffprobe path.</param>
     /// <param name="log">The log the app already writes to. Null opens the data folder's.</param>
-    public static DeckServices Create(AppPaths paths, ShrinkRaySettings settings, Action<Action> dispatch, FileLog? log = null)
+    public static DeckServices Create(AppPaths paths, ShrinkRaySettings settings, Action<Action> dispatch, FileLog? log = null, FaultReporter? faults = null)
     {
         var journalLog = log ?? new FileLog(paths.Log);
         var gate = new ProcessGate();
@@ -42,6 +42,7 @@ public static class Composition
             CreateRunner = settings => CreateRunner(settings, runner, fs, journal),
             Recover = (settings, ct) => RecoverAsync(settings, new LoggingProcessRunner(plainRunner, journalLog.Write), fs, journal, ct),
             Log = journalLog.Write,
+            Report = fault => faults?.Note(fault),
             OpenLog = () => ShowInExplorer(paths.Log),
             SaveSettings = settings => SettingsStore.Save(paths.Settings, settings),
             SavePreferences = prefs => prefs.Save(paths.Preferences),

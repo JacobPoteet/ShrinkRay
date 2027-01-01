@@ -36,6 +36,7 @@ powershell -ExecutionPolicy Bypass -File tools/install-local.ps1
 - A run stops itself after three failures in a row, or before an episode your scratch disk has no room for. Windows notifies you when a run ends.
 - Lossless audio becomes AAC unless you turn on **Keep lossless tracks** in the service panel.
 - **Open the log** in the service panel shows what each run did and why anything failed.
+- ShrinkRay also keeps its own errors in `faults.json` in `%LOCALAPPDATA%\ShrinkRay`, and `tools/fault.ps1` prints them. It sends nothing anywhere unless you add `SHRINKRAY_REPORT_TOKEN` to a `.env` file in that folder, which is for whoever maintains the app: a GitHub token that may write issues on this repository. An issue holds the type of error, a tool's version and a count, and never a file, show or folder name.
 
 To see every control in the theme, run the gallery: `dotnet run --project src/ShrinkRay.Gallery`.
 
