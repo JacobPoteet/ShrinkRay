@@ -28,10 +28,13 @@ public sealed class LibraryScanner
     private readonly IMediaProbe _probe;
     private readonly ProbeCache _cache;
     private readonly int _parallelism;
+    private readonly Action<Exception>? _onUnreadable;
 
     /// <param name="parallelism">Probes run at once. ffprobe on a share is mostly waiting on the network.</param>
-    public LibraryScanner(ILibraryDisk disk, IMediaProbe probe, ProbeCache cache, int parallelism = 4)
+    /// <param name="onUnreadable">Told why a file could not be probed. The row only says so in words.</param>
+    public LibraryScanner(ILibraryDisk disk, IMediaProbe probe, ProbeCache cache, int parallelism = 4, Action<Exception>? onUnreadable = null)
     {
+        _onUnreadable = onUnreadable;
         _disk = disk;
         _probe = probe;
         _cache = cache;
@@ -177,6 +180,7 @@ public sealed class LibraryScanner
             }
             catch (Exception ex)
             {
+                _onUnreadable?.Invoke(ex);
                 // Not cached: a share that dropped for a moment should get another try next scan.
                 probe = new CachedProbe(stamp.Size, stamp.LastWriteUtc, "", false, "Could not probe: " + ex.Message, null, null);
             }

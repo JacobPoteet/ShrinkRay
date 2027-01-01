@@ -17,7 +17,11 @@ public enum SwapOutcome
 }
 
 /// <param name="Message">Why it failed, or a warning about a swap that otherwise succeeded.</param>
-public sealed record SwapResult(SwapOutcome Outcome, string? Message);
+public sealed record SwapResult(SwapOutcome Outcome, string? Message)
+{
+    /// <summary>The exception that failed it, for the error report.</summary>
+    public Exception? Error { get; init; }
+}
 
 /// <summary>
 /// Replaces an original on the share with its verified encode:
@@ -160,7 +164,7 @@ public sealed class SwapExecutor
         }
         catch (Exception ex)
         {
-            return await RollBackAsync(originalPath, ex.Message, SwapState.Failed);
+            return await RollBackAsync(originalPath, ex.Message, SwapState.Failed) with { Error = ex };
         }
 
         try

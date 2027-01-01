@@ -1,3 +1,4 @@
+using ShrinkRay.Core.Diagnostics;
 using ShrinkRay.Core.Library;
 using ShrinkRay.Core.Media;
 using ShrinkRay.Core.Pipeline;
@@ -103,6 +104,9 @@ public sealed class DeckServices
 
     /// <summary>Adds a line to the log.</summary>
     public Action<string> Log { get; init; } = _ => { };
+
+    /// <summary>Keeps an error nobody planned for (<see cref="FaultReporter"/>). Null means it was planned for.</summary>
+    public Action<Fault?> Report { get; init; } = _ => { };
 
     /// <summary>Shows the log file in Explorer.</summary>
     public Action OpenLog { get; init; } = () => { };

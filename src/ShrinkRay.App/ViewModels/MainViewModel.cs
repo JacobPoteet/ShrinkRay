@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ShrinkRay.App.Mvvm;
 using ShrinkRay.App.Services;
+using ShrinkRay.Core.Diagnostics;
 using ShrinkRay.Core.Encode;
 using ShrinkRay.Core.Library;
 using ShrinkRay.Core.Media;
@@ -108,7 +109,7 @@ public sealed partial class MainViewModel : ObservableObject
         _defaultScratch = defaultScratch;
         _rates = services.Rates;
         _showQueue = new ShowQueue(preferences.Queue);
-        _scanner = new LibraryScanner(services.Disk, services.Probe, services.Cache);
+        _scanner = new LibraryScanner(services.Disk, services.Probe, services.Cache, onUnreadable: ex => services.Report(Fault.FromScan(ex)));
 
         EncodeCommand = new RelayCommand(Encode, () => (_loaded is not null && !_isRecovering && !IsDeckHeld) || IsEncoding);
         PauseCommand = new RelayCommand(TogglePause);

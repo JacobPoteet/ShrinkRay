@@ -33,6 +33,12 @@ public sealed class AppPaths
     /// <summary>What each run did and why anything went wrong.</summary>
     public string Log => Path.Combine(DataFolder, "shrinkray.log");
 
+    /// <summary>ShrinkRay's own errors, one entry per bug.</summary>
+    public string Faults => Path.Combine(DataFolder, "faults.json");
+
+    /// <summary>Holds the GitHub token for error reports, when there is one.</summary>
+    public string Env => Path.Combine(DataFolder, ".env");
+
     /// <summary>The scratch folder used until the user picks one.</summary>
     public string DefaultScratch => Path.Combine(DataFolder, "Scratch");
 }

@@ -16,6 +16,9 @@ desktop.ini
 # Local agent config: the wiki location never enters the repo
 .claude/*.local
 
+# Holds a token in the data folder; never in the repo
+.env
+
 # Encode scratch and test media
 scratch/
 *.mkv
