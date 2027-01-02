@@ -24,3 +24,7 @@ scratch/
 *.mkv
 *.mp4
 *.m4v
+
+# The showcase video: drawn frames and renders
+tools/video/footage*/
+tools/video/out/

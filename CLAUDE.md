@@ -71,8 +71,10 @@ dotnet run --project src/ShrinkRay.App -c Release -- --demo
 `--demo` wires `DemoComposition`: a made-up library of Blu-ray rips held in memory and a runner
 that plays each step's progress in about twelve seconds an episode. No tool runs, no file is
 read or written and nothing is saved, and it claims its own instance name, so it runs beside a
-real copy. It takes `--phosphor` and `--chassis` like the gallery, and `--still`. Keep it free of
-real paths and of anything that touches disk.
+real copy. It takes `--phosphor` and `--chassis` like the gallery, and `--still`.
+`--pace <n>` runs its timers n times slower, for drawing a video one frame at a time; a new timer
+that moves something on the deck has to follow `MotionPolicy.TimerPace`. Keep the demo free of real
+paths and of anything that touches disk, and name its shows and films after the Blender open movies.
 
 Install the current checkout for Jacob, with no release or version bump:
 

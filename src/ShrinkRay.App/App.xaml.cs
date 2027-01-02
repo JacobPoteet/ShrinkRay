@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using ShrinkRay.App.Services;
 using ShrinkRay.App.Tray;
@@ -14,7 +15,8 @@ namespace ShrinkRay.App;
 /// other than <c>%LOCALAPPDATA%\ShrinkRay</c> (for a test library), and <c>--still</c> holds
 /// reels, blink and flicker. <c>--demo</c> opens a made-up library and plays encodes without
 /// running a tool or touching a file (<see cref="DemoComposition"/>), for recording the deck; it
-/// takes <c>--phosphor Amber|Green|Ice</c> and <c>--chassis Beige|Graphite</c>. One copy runs per
+/// takes <c>--phosphor Amber|Green|Ice</c> and <c>--chassis Beige|Graphite</c>,
+/// and <c>--pace &lt;n&gt;</c> runs it n times slower for drawing a video frame by frame. One copy runs per
 /// data folder; starting another brings the first one forward.
 /// </summary>
 public partial class App : Application
@@ -78,6 +80,7 @@ public partial class App : Application
 
         var dataFolder = AppPaths.DefaultDataFolder;
         var demo = false;
+        var pace = 1.0;
         var phosphor = Phosphor.Amber;
         var chassis = Chassis.Beige;
         for (var i = 0; i < e.Args.Length; i++)
@@ -93,6 +96,9 @@ public partial class App : Application
                 case "--demo":
                     demo = true;
                     break;
+                case "--pace" when i + 1 < e.Args.Length:
+                    pace = double.TryParse(e.Args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && n >= 1 ? n : pace;
+                    break;
                 case "--phosphor" when i + 1 < e.Args.Length:
                     phosphor = Enum.TryParse<Phosphor>(e.Args[++i], ignoreCase: true, out var p) ? p : phosphor;
                     break;
@@ -104,7 +110,7 @@ public partial class App : Application
 
         if (demo)
         {
-            StartDemo(phosphor, chassis);
+            StartDemo(phosphor, chassis, pace);
             return;
         }
 
@@ -145,7 +151,7 @@ public partial class App : Application
     /// The deck on the demo library. It claims its own instance name, so it runs beside a real copy
     /// without sharing its data folder, and its crash log goes to the temp folder.
     /// </summary>
-    private async void StartDemo(Phosphor phosphor, Chassis chassis)
+    private async void StartDemo(Phosphor phosphor, Chassis chassis, double pace)
     {
         _instance = SingleInstance.TryClaim(Path.Combine(Path.GetTempPath(), "ShrinkRay.Demo"));
         if (_instance is null)
@@ -156,9 +162,10 @@ public partial class App : Application
 
         LogCrashes(new FileLog(Path.Combine(Path.GetTempPath(), "ShrinkRay.Demo.log")));
         ThemeManager.Apply(phosphor, chassis);
+        MotionPolicy.TimerPace = pace;
         var settings = DemoComposition.Settings();
         var preferences = new DeckPreferences { Phosphor = phosphor, Chassis = chassis, LastShow = DemoComposition.FirstShow };
-        var services = DemoComposition.Create(action => Dispatcher.BeginInvoke(action));
+        var services = DemoComposition.Create(action => Dispatcher.BeginInvoke(action), pace);
         var viewModel = new MainViewModel(services, settings, preferences, DemoComposition.Scratch);
         var window = new MainWindow(viewModel) { Title = "ShrinkRay (demo)" };
         MainWindow = window;

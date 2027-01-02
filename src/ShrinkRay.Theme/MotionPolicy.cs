@@ -31,6 +31,13 @@ public static class MotionPolicy
         }
     }
 
+    /// <summary>
+    /// How many times slower the timers that step an animation run. It stays at 1 except when the
+    /// demo is drawn a frame at a time (<c>--pace</c>), where WPF's own animation clock is slowed
+    /// from outside and the timers have to keep up with it.
+    /// </summary>
+    public static double TimerPace { get; set; } = 1;
+
     public static bool IsMotionEnabled => _override ?? SystemParameters.ClientAreaAnimation;
 
     private static void OnSystemParameterChanged(object? sender, PropertyChangedEventArgs e)
