@@ -35,7 +35,7 @@ public class DemoTests
 
         Assert.Equal(DemoComposition.Films.Count(f => f.HasWorkLeft), vm.VisibleShows.Count);
         Assert.Contains(DemoComposition.Films, f => !f.HasWorkLeft);
-        vm.SelectedShow = vm.VisibleShows.Single(r => r.FolderName == "Alien (1979)");
+        vm.SelectedShow = vm.VisibleShows.Single(r => r.FolderName == "Agent 327 (2017)");
         Assert.Equal(["2160p", "1080p"], vm.Tracks.Select(t => t.Code));
         Assert.StartsWith("1080P · SDR · H.264", vm.FilmSpec);
     }
@@ -55,6 +55,17 @@ public class DemoTests
         Assert.Equal(vm.Tracks[^1].Code, vm.Wind.Episode);
         Assert.Equal(vm.Tracks[^1].Title, vm.Wind.EpisodeTitle);
         Assert.True(vm.Tracks[0].IsStamped);
+    }
+
+    [Fact]
+    public async Task A_paced_demo_slows_the_decks_clock_to_match()
+    {
+        var services = DemoComposition.Create(action => action(), timeScale: 1000, applyTheme: (_, _) => { });
+        var before = services.Now();
+
+        await Task.Delay(200);
+
+        Assert.InRange(services.Now() - before, TimeSpan.Zero, TimeSpan.FromMilliseconds(50));
     }
 
     [Fact]

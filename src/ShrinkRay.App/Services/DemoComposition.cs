@@ -13,7 +13,8 @@ namespace ShrinkRay.App.Services;
 /// <summary>
 /// The deck wired for a demo (<c>--demo</c>): a made-up library of shows ripped from Blu-ray, held
 /// in memory under <see cref="Root"/>, a shelf of films under <see cref="FilmRoot"/>, and an episode runner that plays each step's progress on a
-/// short clock and reports a replace. Nothing is read from or written to disk, no tool runs and no
+/// short clock and reports a replace. The names are the Blender open movies, so a recording can be
+/// posted; the episodes, sizes and running times are made up. Nothing is read from or written to disk, no tool runs and no
 /// setting, preference, journal or ledger is saved, so it can run beside a real copy.
 /// </summary>
 public static class DemoComposition
@@ -27,7 +28,7 @@ public static class DemoComposition
     public const string Scratch = @"C:\ShrinkRay\Scratch";
 
     /// <summary>The show the deck opens on.</summary>
-    public const string FirstShow = "Band of Brothers (2001)";
+    public const string FirstShow = "Sintel (2010)";
 
     private const long Gigabyte = 1_000_000_000;
 
@@ -43,26 +44,26 @@ public static class DemoComposition
 
     internal static readonly DemoShow[] Shows =
     [
-        new("Band of Brothers (2001)",
-            [["Currahee", "Day of Days", "Carentan", "Replacements", "Crossroads", "Bastogne", "The Breaking Point", "The Last Patrol", "Why We Fight", "Points"]],
-            6.8, 64, 0.46),
-        new("Breaking Bad (2008)",
+        new("Sintel (2010)",
+            [["The Snow", "Scales", "Rooftops", "The Market", "Taken", "The Long Road", "Bamboo", "The Shaman", "The Cave", "Home"]],
+            6.8, 64, 0.37),
+        new("Caminandes (2013)",
             [
-                ["Pilot", "Cat's in the Bag", "And the Bag's in the River", "Cancer Man", "Gray Matter", "Crazy Handful of Nothin'", "A No-Rough-Stuff-Type Deal"],
-                ["Seven Thirty-Seven", "Grilled", "Bit by a Dead Bee", "Down", "Breakage", "Peekaboo", "Negro y Azul", "Better Call Saul", "4 Days Out", "Over", "Mandala", "Phoenix", "ABQ"],
+                ["Llama Drama", "Gran Dillama", "Llamigos", "The Fence", "Berries", "Cold Feet", "The Penguin"],
+                ["Open Road", "High Plains", "Wind", "The Crossing", "Snowed In", "Downhill", "The Herd", "Thirst", "Night Bus", "Salt Flat", "Detour", "The Gate", "Patagonia"],
             ],
             4.3, 47, 0.41, DoneSeasons: 1),
-        new("Firefly (2002)",
-            [["Serenity", "The Train Job", "Bushwhacked", "Shindig", "Safe", "Our Mrs. Reynolds", "Jaynestown", "Out of Gas", "Ariel", "War Stories", "Trash", "The Message", "Heart of Gold", "Objects in Space"]],
+        new("Cosmos Laundromat (2015)",
+            [["First Cycle", "The Island", "Victor", "The Rope", "Color Wash", "Spin", "The Jungle", "Lost Sock", "Delicates", "Rinse", "Static", "Tumble Dry", "Last Coin", "Fold"]],
             3.9, 44, 0.44),
-        new("Planet Earth II (2016)",
-            [["Islands", "Mountains", "Jungles", "Deserts", "Grasslands", "Cities"]],
+        new("Spring (2019)",
+            [["The Shepherd", "The Dog", "Frost", "The Staff", "Ancient Ones", "First Green"]],
             7.6, 50, 0.52),
-        new("The Wire (2002)",
-            [["The Target", "The Detail", "The Buys", "Old Cases", "The Pager", "The Wire", "One Arrest", "Lessons", "Game Day", "The Cost", "The Hunt", "Cleaning Up", "Sentencing"]],
+        new("Sprite Fright (2021)",
+            [["The Bus", "Into the Woods", "Mushrooms", "Litter", "Campfire", "The Sprites", "Slugs", "Headphones", "Run", "The Hollow", "Dusk", "Lights Out", "Morning"]],
             4.6, 58, 0.38),
-        new("Chernobyl (2019)",
-            [["1:23:45", "Please Remain Calm", "Open Wide, O Earth", "The Happiness of All Mankind", "Vichnaya Pamyat"]],
+        new("Tears of Steel (2012)",
+            [["The Bridge", "Forty Years Later", "The Old Church", "Memory", "Steel"]],
             2.4, 65, 0.43, DoneSeasons: 1),
     ];
 
@@ -77,13 +78,13 @@ public static class DemoComposition
 
     internal static readonly DemoFilm[] Films =
     [
-        new("Alien (1979)", [("2160p", 3840, 2160, "hevc", true, 58), ("1080p", 1920, 1080, "h264", false, 28)], 117, 0.34),
-        new("Blade Runner (1982)", [("1080p", 1920, 800, "h264", false, 31)], 117, 0.36),
-        new("Dune (2021)", [("2160p", 3840, 1600, "hevc", true, 61)], 155, 0.4),
-        new("Heat (1995)", [("1080p", 1920, 1080, "h264", false, 36)], 170, 0.33),
-        new("Master and Commander (2003)", [("1080p", 1920, 800, "h264", false, 33)], 138, 0.39),
-        new("The Matrix (1999)", [("2160p", 3840, 2160, "hevc", true, 52)], 136, 0.4),
-        new("Zodiac (2007)", [("1080p", 1920, 800, "h264", false, 27)], 157, 0.31),
+        new("Agent 327 (2017)", [("2160p", 3840, 2160, "hevc", true, 58), ("1080p", 1920, 1080, "h264", false, 28)], 117, 0.34),
+        new("Big Buck Bunny (2008)", [("1080p", 1920, 800, "h264", false, 31)], 117, 0.36),
+        new("Charge (2022)", [("2160p", 3840, 1600, "hevc", true, 61)], 155, 0.4),
+        new("Coffee Run (2020)", [("1080p", 1920, 1080, "h264", false, 36)], 170, 0.33),
+        new("Elephants Dream (2006)", [("1080p", 1920, 800, "h264", false, 33)], 138, 0.39),
+        new("Glass Half (2015)", [("2160p", 3840, 2160, "hevc", true, 52)], 136, 0.4),
+        new("Hero (2018)", [("1080p", 1920, 800, "h264", false, 27)], 157, 0.31),
     ];
 
     public static ShrinkRaySettings Settings() => new()
@@ -94,7 +95,7 @@ public static class DemoComposition
         FirstRunCompleted = true,
     };
 
-    /// <param name="timeScale">Stretches the runner's clock: 1 runs an episode in about twelve seconds; tests pass less.</param>
+    /// <param name="timeScale">Stretches the runner's clock: 1 runs an episode in about twelve seconds; tests pass less. Above 1 the deck's clock slows to match, so time left still reads right.</param>
     /// <param name="applyTheme">Applies a palette. Null uses <see cref="ThemeManager.Apply"/>; tests have no window to theme.</param>
     public static DeckServices Create(Action<Action> dispatch, double timeScale = 1, Action<Phosphor, Chassis>? applyTheme = null)
     {
@@ -105,6 +106,7 @@ public static class DemoComposition
         var gate = new DemoGate();
         var ratios = new ConcurrentDictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         var started = DateTimeOffset.Now.AddDays(-9);
+        var opened = DateTime.Now;
 
         foreach (var show in Shows)
         {
@@ -161,6 +163,7 @@ public static class DemoComposition
             DirectoryExists = path => disk.DirectoryExists(path) || path.Length <= 3,
             FreeSpace = _ => 3_400 * Gigabyte,
             IsNetworkPath = path => path.StartsWith(Root, StringComparison.OrdinalIgnoreCase) || path.StartsWith(FilmRoot, StringComparison.OrdinalIgnoreCase),
+            Now = () => opened + ((DateTime.Now - opened) / Math.Max(1, timeScale)),
             Dispatch = dispatch,
         };
     }
@@ -255,8 +258,8 @@ public static class DemoComposition
             }
         }
 
-        /// <summary>How many reports a step of <paramref name="ms"/> gets: one each tenth of a second of the scaled clock.</summary>
-        private int Steps(int ms) => Math.Max(1, (int)(ms * timeScale / Tick));
+        /// <summary>How many reports a step of <paramref name="ms"/> gets: one each tenth of a second, and fewer when the clock is shortened.</summary>
+        private int Steps(int ms) => Math.Max(1, (int)(ms * Math.Min(1, timeScale) / Tick));
 
         /// <summary>Waits out a step, and holds while the deck is paused, as a suspended tool would.</summary>
         private async Task WaitAsync(int ms, CancellationToken ct)

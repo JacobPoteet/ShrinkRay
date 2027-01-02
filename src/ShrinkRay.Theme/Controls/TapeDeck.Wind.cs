@@ -269,7 +269,7 @@ public partial class TapeDeck
 
     private void Step()
     {
-        while (_steps.Count > 0 && _steps[0].At <= _clock.Elapsed)
+        while (_steps.Count > 0 && _steps[0].At <= _clock.Elapsed / MotionPolicy.TimerPace)
         {
             var step = _steps[0];
             _steps.RemoveAt(0);

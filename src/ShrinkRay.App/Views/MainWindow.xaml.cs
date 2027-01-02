@@ -26,7 +26,7 @@ public partial class MainWindow : Window
 
     private static readonly TimeSpan SelfTestTime = TimeSpan.FromSeconds(1.4);
 
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) * MotionPolicy.TimerPace };
     private readonly double _captionHeight;
     private bool _isMoving;
 
@@ -90,6 +90,7 @@ public partial class MainWindow : Window
         e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths && System.IO.Directory.Exists(paths[0]) ? paths[0] : null;
 
     // Power on: every lamp and segment lights and the needles swing, then each takes up its reading.
+    // It keeps real time under --pace, so it is over before the first frame is drawn.
     private void SelfTest()
     {
         if (!MotionPolicy.IsMotionEnabled)
